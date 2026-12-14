@@ -1,0 +1,31 @@
+services:
+  - type: web
+    name: nexus-ai
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: ADMIN_USER
+        value: admin
+      - key: ALLOW_CODE_EXEC
+        value: "0"
+      # Add at least ONE free provider key (paste values in the Render dashboard):
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: CEREBRAS_API_KEY
+        sync: false
+      - key: MISTRAL_API_KEY
+        sync: false
+      - key: GITHUB_MODELS_TOKEN
+        sync: false
+      - key: HF_TOKEN
+        sync: false
