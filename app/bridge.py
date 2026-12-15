@@ -15,7 +15,7 @@ class Bridge:
             return None
         if text == "/new":
             self.chats.pop(chat, None)
-            return "নতুন কথোপকথন শুরু হলো।"
+            return "New conversation started."
         conv = self.chats.get(chat)
         if conv is None:
             conv = self.chats[chat] = self.db.new_conversation(f"[{self.label}] {text[:40]}")
@@ -24,5 +24,5 @@ class Bridge:
         except LLMError as e:
             return f"Error: {str(e)[:300]}"
         if out["pending_approval"]:
-            return "এই কাজে অনুমোদন লাগে। ওয়েব UI-র অনুমোদন ট্যাব থেকে দিন।"
+            return "This action requires approval. Please approve it from the web UI Approvals tab."
         return out["reply"][:1900]

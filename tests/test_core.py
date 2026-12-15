@@ -710,7 +710,7 @@ class JobsAndBridgeTests(unittest.TestCase):
         b = Bridge(a, db, [7], "discord")
         self.assertIsNone(b.reply(8, "hello"))  # not allowed
         self.assertEqual(b.reply(7, "hello"), "hi there")
-        self.assertIn("নতুন", b.reply(7, "/new"))
+        self.assertIn("New", b.reply(7, "/new"))
         self.assertEqual(b.chats, {})
 
 
