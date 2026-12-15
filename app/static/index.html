@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="bn">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -80,27 +80,27 @@ window.NEXUS_API_BASE = window.NEXUS_API_BASE || "";
   <h2 style="margin:0">R-Bot Ultra</h2>
   <input id="u" placeholder="Username" aria-label="Username" autocomplete="username" value="admin">
   <input id="p" type="password" placeholder="Password" aria-label="Password" autocomplete="current-password">
-  <button type="submit">Login</button>
+  <button type="submit">Log in</button>
   <div id="loginErr" class="err"></div>
 </form>
 
 <div id="app" class="hidden">
-  <header><b>R-Bot Ultra</b><button class="ghost" id="logout">Logout</button></header>
+  <header><b>R-Bot Ultra</b><button class="ghost" id="logout">Log out</button></header>
   <nav id="tabs"></nav>
   <main>
     <section id="tab-chat">
       <div class="row">
-        <select id="convSel" aria-label="Select chat" style="flex:2"></select>
+        <select id="convSel" aria-label="Choose chat" style="flex:2"></select>
         <button class="ghost" id="newConv">New</button>
         <button class="ghost bad" id="delConv">Delete</button>
       </div>
       <div class="row">
         <input id="modelSel" list="modelOpts" value="auto" aria-label="Model (auto, model name, provider:model or hf:org/model)" style="flex:2"><datalist id="modelOpts"></datalist>
         <label class="muted"><input type="checkbox" id="useTools" checked style="width:auto"> Tools</label>
-        <select id="botSel" aria-label="Select bot" style="flex:1"></select>
+        <select id="botSel" aria-label="Choose bot" style="flex:1"></select>
         <label class="muted"><input type="checkbox" id="groupMode" style="width:auto"> Group chat</label>
         <label class="muted"><input type="checkbox" id="teamMode" style="width:auto"> Team mode</label>
-        <label class="muted" id="speakWrap"><input type="checkbox" id="speakOn" style="width:auto"> Read aloud</label>
+        <label class="muted" id="speakWrap"><input type="checkbox" id="speakOn" style="width:auto"> Speak replies aloud</label>
       </div>
       <div id="msgs"></div>
       <div id="chatStatus" class="muted"></div>
@@ -115,10 +115,10 @@ window.NEXUS_API_BASE = window.NEXUS_API_BASE || "";
     <section id="tab-models" class="hidden">
       <div id="provBox"></div>
       <div class="row">
-        <button id="checkProv">Test Providers</button>
-        <button id="syncProviders">Refresh Providers</button>
-        <button id="syncOR" class="ghost">OpenRouter Catalog</button>
-        <button id="syncHF" class="ghost">Hugging Face Catalog (10k)</button>
+        <button id="checkProv">Check providers</button>
+        <button id="syncProviders">Refresh providers</button>
+        <button id="syncOR" class="ghost">OpenRouter catalog</button>
+        <button id="syncHF" class="ghost">Hugging Face catalog (10,000)</button>
       </div>
       <div id="syncStatus" class="muted"></div>
       <div class="row">
@@ -133,8 +133,8 @@ window.NEXUS_API_BASE = window.NEXUS_API_BASE || "";
       <div class="card">
         <div class="row"><input id="botName" placeholder="Bot name (e.g. Atlas)" aria-label="Bot name" style="flex:1" maxlength="40">
           <input id="botModel" value="auto" aria-label="Bot model" style="flex:1"></div>
-        <textarea id="botRole" rows="2" placeholder="Bot role/personality (e.g. Sales agent, validating inbound leads)" aria-label="Bot role"></textarea>
-        <button id="botAdd">Create Bot</button> <span class="muted">First 4 bots speak in group chat.</span>
+        <textarea id="botRole" rows="2" placeholder="Bot role/persona (e.g.: you are a sales agent, qualify inbound leads)" aria-label="Bot role"></textarea>
+        <button id="botAdd">Create bot</button> <span class="muted">In group chat, the first 4 bots reply.</span>
       </div>
       <div id="botList"></div>
     </section>
@@ -143,41 +143,41 @@ window.NEXUS_API_BASE = window.NEXUS_API_BASE || "";
 
     <section id="tab-status" class="hidden">
       <div id="statusBox" class="card"></div>
-      <div class="muted">Cloud server status. Free servers sleep after 15m inactivity, resetting uptime.</div>
+      <div class="muted">This is the cloud server's status, not your phone or PC. The free server sleeps after 15 minutes idle, so uptime may reset.</div>
     </section>
 
     <section id="tab-pages" class="hidden">
       <div id="pageList"></div>
-      <iframe id="pageFrame" sandbox="allow-scripts" title="Bot generated page" style="width:100%;height:420px;border:1px solid var(--line,#444);border-radius:8px;background:#fff" class="hidden"></iframe>
+      <iframe id="pageFrame" sandbox="allow-scripts" title="Page made by a bot" style="width:100%;height:420px;border:1px solid var(--line,#444);border-radius:8px;background:#fff" class="hidden"></iframe>
     </section>
 
     <section id="tab-skills" class="hidden">
       <h3>Skills</h3><div id="skillList"></div>
-      <h3>Pending Skills</h3><div id="pendingSkills"></div>
-      <h3>Agent Workspace Files</h3><div id="fileList"></div>
-      <h3>Scheduled Tasks (Scheduler)</h3>
-      <div class="row"><input id="schPrompt" placeholder="Task prompt?" aria-label="Task prompt" style="flex:3">
-        <input id="schMin" type="number" value="60" min="5" aria-label="Interval (minutes)" style="flex:1"><button id="schAdd">Add</button></div>
+      <h3>Skills pending approval</h3><div id="pendingSkills"></div>
+      <h3>Agent files (workspace)</h3><div id="fileList"></div>
+      <h3>Scheduled tasks</h3>
+      <div class="row"><input id="schPrompt" placeholder="What should it do?" aria-label="Scheduled task instruction" style="flex:3">
+        <input id="schMin" type="number" value="60" min="5" aria-label="Every how many minutes" style="flex:1"><button id="schAdd">Add</button></div>
       <div id="schList"></div>
       <h3>Memory</h3><div id="memList"></div>
     </section>
 
     <section id="tab-workflows" class="hidden">
       <div class="row">
-        <select id="wfSel" aria-label="Select Workflow" style="flex:2"></select>
-        <input id="wfName" placeholder="Workflow Name" aria-label="Workflow Name" style="flex:2">
+        <select id="wfSel" aria-label="Choose workflow" style="flex:2"></select>
+        <input id="wfName" placeholder="Workflow name" aria-label="Workflow name" style="flex:2">
         <button id="wfSave">Save</button><button class="ghost bad" id="wfDel">Delete</button>
       </div>
       <div class="row" id="wfPalette"></div>
       <div id="wfCanvas"><div id="wfInner"><svg id="wfSvg"><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs></svg></div></div>
       <div id="wfEditor" class="card hidden"></div>
-      <div class="row"><input id="wfInput" placeholder="Input (acts as {{start}})" aria-label="Workflow input" style="flex:3"><button id="wfRun">Run</button></div>
+      <div class="row"><input id="wfInput" placeholder="Input (this becomes {{start}})" aria-label="Workflow input" style="flex:3"><button id="wfRun">Run</button></div>
       <div id="wfOut"></div>
     </section>
 
     <section id="tab-approvals" class="hidden">
       <div id="approvalList"></div>
-      <h3>Audit Log</h3><div id="auditList" class="muted"></div>
+      <h3>Audit log</h3><div id="auditList" class="muted"></div>
     </section>
   </main>
   <aside id="crew"></aside>
@@ -233,7 +233,7 @@ function logout() {
 $("#logout").onclick = logout;
 
 // ---- tabs ----
-const TABS = [["dash", "Dashboard"], ["chat", "Chat"], ["bots", "Bots"], ["pages", "Pages"], ["status", "Server"], ["models", "Models"], ["skills", "Skills & Memory"], ["workflows", "Workflows"], ["approvals", "Approvals"]];
+const TABS = [["dash", "Dashboard"], ["chat", "Chat"], ["bots", "Bots"], ["pages", "Pages"], ["status", "Server"], ["models", "Models"], ["skills", "Skills & memory"], ["workflows", "Workflows"], ["approvals", "Approvals"]];
 function showTab(name) {
   for (const [id] of TABS) $("#tab-" + id).classList.toggle("hidden", id !== name);
   [...$("#tabs").children].forEach((b, i) => b.classList.toggle("on", TABS[i][0] === name));
@@ -257,7 +257,7 @@ async function loadConvs() {
   const list = await api("/api/conversations");
   const sel = $("#convSel");
   convBots = Object.fromEntries(list.map((c) => [c.id, c.bot_id]));
-  sel.replaceChildren(h("option", { value: "" }, "— New Chat —"),
+  sel.replaceChildren(h("option", { value: "" }, "— New chat —"),
     ...list.map((c) => h("option", { value: c.id }, c.title)));
   sel.value = convId ?? "";
 }
@@ -285,14 +285,14 @@ function renderMsg(m) {
     const g = m.role === "assistant" && /^\[([^\]\n]{1,40})\] /.exec(m.content);
     return h("div", { class: "msg " + m.role }, h("span", { class: "who" }, m.role === "user" ? "You" : g ? g[1] : "R-Bot Ultra"), g ? m.content.slice(g[0].length) : m.content);
   }
-  if (m.kind === "summary") return h("details", {}, h("summary", {}, "🗜 Summary of previous conversation (compressed for AI)"), h("pre", {}, m.content.split("\n").slice(1).join("\n")));
+  if (m.kind === "summary") return h("details", {}, h("summary", {}, "🗜 Summary of earlier messages (shortened for the AI)"), h("pre", {}, m.content.split("\n").slice(1).join("\n")));
   if (m.kind === "question") {
     const q = JSON.parse(m.content);
     return h("div", { class: "msg assistant" }, "❓ " + q.question,
       h("div", { class: "row" }, ...q.options.map((o) => h("button", { class: "ghost", onclick: () => { $("#input").value = o; send(); } }, o))));
   }
-  if (m.kind === "approval") return h("div", { class: "muted" }, "⏳ " + m.content + " (see Approvals tab)");
-  const title = m.kind === "tool_call" ? "🔧 Tool Call" : "📎 Tool Result";
+  if (m.kind === "approval") return h("div", { class: "muted" }, "⏳ " + m.content + " (see the Approvals tab)");
+  const title = m.kind === "tool_call" ? "🔧 Tool call" : "📎 Tool result";
   return h("details", {}, h("summary", {}, title), h("pre", {}, m.content));
 }
 async function renderConv() {
@@ -332,7 +332,7 @@ async function streamChat(payload, bubble) {
     } catch (e) { if (e.fatal || !jobId) throw e; }
     if (!final && jobId) { path = "/api/jobs/" + jobId + "/stream?start=" + seen; opts = { method: "GET" }; }
   }
-  if (!final) throw new Error("Connection broken");
+  if (!final) throw new Error("Connection dropped");
   return final;
 }
 
@@ -346,7 +346,7 @@ async function send() {
   try {
     let spoken = "";
     if ($("#groupMode").checked) {
-      $("#chatStatus").textContent = "⏳ Bots are responding one by one...";
+      $("#chatStatus").textContent = "⏳ Bots are answering in turn...";
       const r = await post("/api/group", payload);
       convId = r.conversation_id; spoken = r.reply;
     } else if ($("#teamMode").checked) {
@@ -376,16 +376,16 @@ $("#input").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctr
 async function loadBots() {
   const bots = await api("/api/bots");
   const cur = $("#botSel").value;
-  $("#botSel").replaceChildren(h("option", { value: "" }, "R-Bot Ultra (General)"), ...bots.map((b) => h("option", { value: b.id }, "🤖 " + b.name)));
+  $("#botSel").replaceChildren(h("option", { value: "" }, "R-Bot Ultra (general)"), ...bots.map((b) => h("option", { value: b.id }, "🤖 " + b.name)));
   $("#botSel").value = cur;
   const hue = (n) => [...n].reduce((a, c) => a + c.charCodeAt(0) * 7, 0) % 360;
   const item = (id, name, sub) => h("div", { class: "crewItem" + (String($("#botSel").value) === String(id) ? " on" : ""), onclick: () => { $("#botSel").value = id; loadBots(); } },
     h("span", { class: "av", style: "background:hsl(" + hue(name) + " 60% 45%)" }, name[0].toUpperCase()), h("span", {}, h("b", {}, name), h("small", {}, sub)));
-  $("#crew").replaceChildren(h("h4", {}, "Crew (" + (bots.length + 1) + ")"), item("", "R-Bot Ultra", "General Assistant"),
+  $("#crew").replaceChildren(h("h4", {}, "Crew (" + (bots.length + 1) + ")"), item("", "R-Bot Ultra", "General assistant"),
     ...bots.map((b) => item(b.id, b.name, b.role || "")));
   $("#botList").replaceChildren(...bots.map((b) => h("div", { class: "card" }, h("b", {}, b.name), " ",
     h("span", { class: "muted" }, b.model), h("div", {}, b.role),
-    h("button", { class: "ghost", onclick: () => { convId = null; $("#msgs").replaceChildren(); $("#convSel").value = ""; $("#botSel").value = b.id; showTab("chat"); } }, "Chat with"), " ",
+    h("button", { class: "ghost", onclick: () => { convId = null; $("#msgs").replaceChildren(); $("#convSel").value = ""; $("#botSel").value = b.id; showTab("chat"); } }, "Chat with it"), " ",
     h("button", { class: "ghost bad", onclick: async () => { await api("/api/bots/" + b.id, { method: "DELETE" }); loadBots(); } }, "Delete"))));
 }
 $("#botAdd").onclick = async () => {
@@ -400,13 +400,13 @@ async function loadDash() {
   const meter = (label, pct) => h("div", { class: "meter" }, h("span", {}, label + " " + (pct == null ? "N/A" : pct + "%")), h("i", {}, h("b", { style: "width:" + (pct || 0) + "%" })));
   const cnt = (id) => convs.filter((c) => c.bot_id === id).length, max = Math.max(1, cnt(null), ...bots.map((b) => cnt(b.id)));
   const row = (name, n, id) => h("div", { class: "meter link", onclick: () => { $("#botSel").value = id == null ? "" : id; showTab("chat"); } },
-    h("span", {}, "● " + name + " (" + n + " Chat)"), h("i", {}, h("b", { style: "width:" + Math.round(100 * n / max) + "%" })));
+    h("span", {}, "● " + name + " (" + n + " chats)"), h("i", {}, h("b", { style: "width:" + Math.round(100 * n / max) + "%" })));
   $("#dashBox").replaceChildren(
-    panel("Agent", row("R-Bot Ultra", cnt(null), null), ...bots.map((b) => row(b.name, cnt(b.id), b.id))),
-    panel("System", meter("Memory", st.memory_percent), meter("CPU Load", st.load == null || !st.cpus ? null : Math.min(100, Math.round(100 * st.load / st.cpus))),
+    panel("Agents", row("R-Bot Ultra", cnt(null), null), ...bots.map((b) => row(b.name, cnt(b.id), b.id))),
+    panel("System", meter("Memory", st.memory_percent), meter("CPU load", st.load == null || !st.cpus ? null : Math.min(100, Math.round(100 * st.load / st.cpus))),
       h("div", { class: "muted" }, "Providers enabled: " + st.providers_enabled + " / " + st.providers_total)),
-    panel("Recent Chats", ...convs.slice(0, 6).map((c) => h("div", { class: "muted link", onclick: () => { showTab("chat"); $("#convSel").value = c.id; $("#convSel").dispatchEvent(new Event("change")); } }, "› " + (c.title || "Chat " + c.id))), convs.length ? "" : h("div", { class: "muted" }, "No chats yet")),
-    panel("Templates (Skills)", h("div", { class: "chips" }, ...sk.active.map((x) => h("span", { class: "badge" }, x.name || x)))));
+    panel("Recent chats", ...convs.slice(0, 6).map((c) => h("div", { class: "muted link", onclick: () => { showTab("chat"); $("#convSel").value = c.id; $("#convSel").dispatchEvent(new Event("change")); } }, "› " + (c.title || "Chat " + c.id))), convs.length ? "" : h("div", { class: "muted" }, "No chats yet")),
+    panel("Templates (skills)", h("div", { class: "chips" }, ...sk.active.map((x) => h("span", { class: "badge" }, x.name || x)))));
 }
 async function loadStatus() {
   const r = await api("/api/status"), m = Math.floor(r.uptime_seconds / 60);
@@ -414,8 +414,8 @@ async function loadStatus() {
     h("div", { style: "height:8px;background:#333;border-radius:4px" }, h("div", { style: "height:8px;border-radius:4px;background:#2d9cdb;width:" + (pct || 0) + "%" })));
   $("#statusBox").replaceChildren(
     bar("Memory", r.memory_percent),
-    bar("CPU Load", r.load == null || !r.cpus ? null : Math.min(100, Math.round(100 * r.load / r.cpus))),
-    h("div", {}, "Uptime: " + Math.floor(m / 60) + " hours " + (m % 60) + " minutes"),
+    bar("CPU load", r.load == null || !r.cpus ? null : Math.min(100, Math.round(100 * r.load / r.cpus))),
+    h("div", {}, "Uptime: " + Math.floor(m / 60) + "h " + (m % 60) + "m"),
     h("div", {}, "Providers enabled: " + r.providers_enabled + " / " + r.providers_total),
     h("div", { class: "muted" }, Object.entries(r.counts).map(([k, v]) => k + ": " + v).join(" · ")));
 }
@@ -427,7 +427,7 @@ async function loadPages() {
       const f = $("#pageFrame"); f.classList.remove("hidden"); f.srcdoc = r.html; // sandbox without allow-same-origin: the page cannot read our login token
     } }, "Open"), " ",
     h("button", { class: "ghost bad", onclick: async () => { await api("/api/pages/" + p.id, { method: "DELETE" }); loadPages(); } }, "Delete"))));
-  if (!pages.length) $("#pageList").textContent = "No pages yet. In chat say: \"Create an interactive page that teaches...\"";
+  if (!pages.length) $("#pageList").textContent = 'No pages yet. In chat, say: "Build an interactive page that teaches ..."';
 }
 
 // ---- voice (browser speech APIs: free, no key; works in Chrome/Edge/Safari, not all browsers) ----
@@ -453,7 +453,7 @@ async function loadModels() {
   const prov = await api("/api/providers");
   $("#provBox").replaceChildren(...prov.map((p) =>
     h("div", { class: "card" }, h("b", {}, p.name + " "),
-      h("span", { class: "badge " + (p.enabled ? "runnable" : "") }, p.enabled ? "Active" : "no key"),
+      h("span", { class: "badge " + (p.enabled ? "runnable" : "") }, p.enabled ? "enabled" : "no key"),
       h("div", { class: "muted" }, p.models.join(", ") || "—"))));
   const url = "/api/models?limit=60&q=" + encodeURIComponent($("#q").value) +
               "&status=" + encodeURIComponent($("#stFilter").value);
@@ -494,13 +494,13 @@ async function loadSkills() {
     h("div", { class: "row" },
       h("button", { class: "ghost", onclick: async () => {
         const d = await api("/api/skills/pending/" + k.name); alert(d.body); } }, "View"),
-      h("button", { onclick: async () => { await post("/api/skills/pending/" + k.name + "/approve"); loadSkills(); } }, "Approvals"),
-      h("button", { class: "bad", onclick: async () => { await post("/api/skills/pending/" + k.name + "/reject"); loadSkills(); } }, "Cancel")))));
+      h("button", { onclick: async () => { await post("/api/skills/pending/" + k.name + "/approve"); loadSkills(); } }, "Approve"),
+      h("button", { class: "bad", onclick: async () => { await post("/api/skills/pending/" + k.name + "/reject"); loadSkills(); } }, "Reject")))));
   const files = await api("/api/workspace");
   $("#fileList").replaceChildren(...(files.files.length ? files.files.filter((f) => !f.endsWith("/") && f !== "(empty)").map((f) => h("div", { class: "card" }, f + " ",
     h("button", { class: "ghost", onclick: () => downloadFile(f) }, "Download"))) : [h("div", { class: "muted" }, "No files")]));
   const sch = await api("/api/schedules");
-  $("#schList").replaceChildren(...sch.map((x) => h("div", { class: "card" }, h("b", {}, "Every " + x.every_minutes + " minutes: "), x.prompt,
+  $("#schList").replaceChildren(...sch.map((x) => h("div", { class: "card" }, h("b", {}, "Every " + x.every_minutes + " min: "), x.prompt,
     h("button", { class: "ghost bad", onclick: async () => { await api("/api/schedules/" + x.id, { method: "DELETE" }); loadSkills(); } }, "Delete"))));
   const mem = await api("/api/memory");
   $("#memList").replaceChildren(...mem.map((m) => h("div", { class: "card" }, h("b", {}, m.key), h("div", {}, m.text),
@@ -519,7 +519,7 @@ $("#schAdd").onclick = async () => {
 
 
 // ---- visual workflows ----
-const NODE_LABEL = { start: "Start", llm: "AI (LLM)", map: "Loop (AI per line)", tool: "Tools", template: "Template", "if-else": "Condition", end: "End" };
+const NODE_LABEL = { start: "Start", llm: "AI (LLM)", map: "Loop (AI per line)", tool: "Tool", template: "Template", "if-else": "Condition", end: "End" };
 let wf = { id: null, name: "", nodes: [], edges: [] }, wfSel = null, wfFrom = null, wfConnect = false, wfTools = [];
 const newGraph = () => ({ nodes: [{ id: "start", type: "start", x: 30, y: 30, data: {} },
   { id: "end", type: "end", x: 30, y: 250, data: { template: "{{start}}" } }], edges: [{ source: "start", target: "end" }] });
@@ -530,9 +530,9 @@ function defaultData(type) {
 async function loadWorkflows(selectId) {
   wfTools = (await api("/api/tools")).filter((t) => !t.dangerous);
   const list = await api("/api/workflows");
-  $("#wfSel").replaceChildren(h("option", { value: "" }, "— New Workflows —"), ...list.map((w) => h("option", { value: w.id }, w.name)));
+  $("#wfSel").replaceChildren(h("option", { value: "" }, "— New workflow —"), ...list.map((w) => h("option", { value: w.id }, w.name)));
   $("#wfPalette").replaceChildren(...Object.keys(NODE_LABEL).filter((t) => t !== "start").map((t) => h("button", { class: "ghost", onclick: () => addNode(t) }, "+ " + NODE_LABEL[t])),
-    h("button", { class: "ghost", id: "wfConn", onclick: toggleConnect }, "Connection: Off"));
+    h("button", { class: "ghost", id: "wfConn", onclick: toggleConnect }, "Connect: off"));
   if (selectId) { $("#wfSel").value = selectId; await openWf(selectId); } else if (!wf.nodes.length) { Object.assign(wf, newGraph(), { id: null, name: "" }); }
   drawWf();
 }
@@ -544,7 +544,7 @@ async function openWf(id) {
 }
 $("#wfSel").onchange = (e) => openWf(e.target.value ? Number(e.target.value) : null);
 function toggleConnect() {
-  wfConnect = !wfConnect; wfFrom = null; $("#wfConn").textContent = "Connection: " + (wfConnect ? "On (tap two nodes)" : "Off"); drawWf();
+  wfConnect = !wfConnect; wfFrom = null; $("#wfConn").textContent = "Connect: " + (wfConnect ? "on (tap two nodes)" : "off"); drawWf();
 }
 function addNode(type) {
   let i = 1; while (wf.nodes.some((n) => n.id === type + i)) i++;
@@ -600,27 +600,27 @@ function drawEditor() {
   const field = (label, key, area) => { const inp = h(area ? "textarea" : "input", { rows: 3, "aria-label": label }); inp.value = n.data[key] || "";
     inp.oninput = () => { n.data[key] = inp.value; }; inp.onchange = drawWf; return h("div", {}, h("div", { class: "muted" }, label), inp); };
   const rows = [h("b", {}, NODE_LABEL[n.type] + " (" + n.id + ")")];
-  if (n.type === "llm") rows.push(field("Prompt (previous output via {{node_id}})", "prompt", true), field("Models (auto or name)", "model"));
-  if (n.type === "map") rows.push(field("Items (one item per line)", "items", true), field("Prompt ({{item}} = current line)", "prompt", true), field("Models (auto or name)", "model"));
+  if (n.type === "llm") rows.push(field("Prompt ({{node_id}} inserts an earlier output)", "prompt", true), field("Model (auto or name)", "model"));
+  if (n.type === "map") rows.push(field("List (one item per line)", "items", true), field("Prompt ({{item}} = current line)", "prompt", true), field("Model (auto or name)", "model"));
   if (n.type === "template" || n.type === "end") rows.push(field("Template", "template", true));
   if (n.type === "if-else") {
-    rows.push(field("Left value", "left"), field("Comparison value", "right"));
+    rows.push(field("Left value", "left"), field("Compare value", "right"));
     const op = h("select", { "aria-label": "Condition" }, ...["contains", "equals", "not_empty"].map((o) => h("option", { value: o }, o)));
     op.value = n.data.op || "contains"; op.onchange = () => { n.data.op = op.value; }; rows.push(op);
   }
   if (n.type === "tool") {
-    const sel = h("select", { "aria-label": "Tools" }, ...wfTools.map((t) => h("option", { value: t.name }, t.name + " " + t.params)));
+    const sel = h("select", { "aria-label": "Tool" }, ...wfTools.map((t) => h("option", { value: t.name }, t.name + " " + t.params)));
     sel.value = n.data.tool || ""; sel.onchange = () => { n.data.tool = sel.value; };
     const args = h("textarea", { rows: 3, "aria-label": "Arguments JSON" }); args.value = JSON.stringify(n.data.args || {});
     args.oninput = () => { try { n.data.args = JSON.parse(args.value); args.style.borderColor = ""; } catch (e) { args.style.borderColor = "var(--bad)"; } };
     rows.push(sel, h("div", { class: "muted" }, 'Arguments JSON, e.g. {"query": "{{start}}"}'), args);
   }
   if (n.type !== "start") rows.push(h("button", { class: "ghost bad", onclick: () => {
-    wf.nodes = wf.nodes.filter((x) => x !== n); wf.edges = wf.edges.filter((e) => e.source !== n.id && e.target !== n.id); wfSel = null; drawWf(); } }, "Delete Node"));
+    wf.nodes = wf.nodes.filter((x) => x !== n); wf.edges = wf.edges.filter((e) => e.source !== n.id && e.target !== n.id); wfSel = null; drawWf(); } }, "Delete node"));
   box.replaceChildren(...rows);
 }
 async function saveWf() {
-  const body = { name: $("#wfName").value.trim() || "Unnamed", graph: { nodes: wf.nodes, edges: wf.edges } };
+  const body = { name: $("#wfName").value.trim() || "Untitled", graph: { nodes: wf.nodes, edges: wf.edges } };
   if (wf.id) await api("/api/workflows/" + wf.id, { method: "PUT", body: JSON.stringify(body) });
   else wf.id = (await post("/api/workflows", body)).id;
   wf.name = body.name; return wf.id;
@@ -649,7 +649,7 @@ async function loadApprovals() {
   $("#approvalList").replaceChildren(...(list.length ? list.map((a) => h("div", { class: "card" },
     h("b", {}, "#" + a.id + " " + a.tool), h("pre", { class: "muted", style: "white-space:pre-wrap" }, a.args),
     h("div", { class: "row" },
-      h("button", { onclick: () => decide(a.id, true) }, "Approvals"),
+      h("button", { onclick: () => decide(a.id, true) }, "Approve"),
       h("button", { class: "bad", onclick: () => decide(a.id, false) }, "Reject")))) :
     [h("div", { class: "muted" }, "No pending approvals")]));
   const audit = await api("/api/audit");
