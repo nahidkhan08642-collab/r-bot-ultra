@@ -158,3 +158,8 @@ Groq (console.groq.com), Google AI Studio (aistudio.google.com), OpenRouter (ope
 3. MCP টুল কানেক্টর।
 4. ব্রাউজার এজেন্ট (আলাদা সার্ভিসে, কারণ Render ফ্রিতে RAM কম)।
 5. টেলিগ্রাম বট।
+
+
+## Free VPN & Proxy Integration (Topic: free-vpn-unlimited)
+- **Anti-Censorship & VPN Tooling:** Integrated references and support for Xray, V2Ray, Marzban, and proxy subscription management.
+- **Social Media & Content Automation:** Integrated workflows for social content referenced via viral reels and campaigns (e.g., Instagram reels automation and privacy tech sharing).
