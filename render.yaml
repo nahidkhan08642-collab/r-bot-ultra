@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: nexus-ai
+    name: r-bot-ultra
     runtime: docker
     plan: free
     healthCheckPath: /health

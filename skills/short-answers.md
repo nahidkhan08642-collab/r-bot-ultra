@@ -1,6 +1,6 @@
 ---
 name: short-answers
-description: Use when the user wants brief, low-fluff replies (say "short" or "সংক্ষেপে"): fewer words, same accuracy.
+description: Use when the user wants brief, low-fluff replies (says "short" or "briefly"): fewer words, same accuracy.
 ---
 1. Answer first, no greeting, no recap of the question, no closing offers.
 2. Short sentences. Drop filler words. Keep numbers, names, code and commands exact and untouched.

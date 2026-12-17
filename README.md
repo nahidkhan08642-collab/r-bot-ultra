@@ -8,158 +8,165 @@ app_port: 7860
 pinned: false
 ---
 
-# R-Bot Ultra (ধাপ ১)
+# R-Bot Ultra (Step 1)
 
-প্রাইভেট AI অ্যাসিস্ট্যান্ট: একটা FastAPI সার্ভার, ফ্রি প্রোভাইডারদের মডেল রাউটার, মডেল ক্যাটালগ, এজেন্ট (টুল + স্কিল + মেমরি), এবং মোবাইল-ফ্রেন্ডলি চ্যাট UI।
+A private AI assistant: a FastAPI server, a router over free model providers, a model catalog, an agent (tools + skills + memory), and a mobile-friendly chat UI.
 
-## কী আছে
+## What's here
 
-| ফাইল | কাজ |
+| File | Job |
 |---|---|
-| `app/providers.py` | ফ্রি প্রোভাইডার তালিকা (Groq, Gemini, OpenRouter, Cerebras, Mistral, GitHub Models, Hugging Face, Pollinations) + নিজের কাস্টম প্রোভাইডার |
-| `app/llm.py` | রাউটার: এক মডেল ফেল/লিমিট হলে অটো পরের মডেলে যায়, cooldown মনে রাখে |
-| `app/catalog.py` | Hugging Face / OpenRouter থেকে মডেল ক্যাটালগ (১০,০০০ পর্যন্ত), `catalog_only` বনাম `runnable` আলাদা |
-| `app/agent.py` | এজেন্ট লুপ। যেকোনো চ্যাট মডেলে চলে (JSON টুল প্রোটোকল) |
-| `app/tools.py` | web_search, fetch_url (SSRF-সুরক্ষিত), calculator, remember/recall, load_skill, propose_skill, python_exec |
-| `app/skills.py` + `skills/` | ফাইল-ভিত্তিক স্কিল। এজেন্টের প্রস্তাব করা স্কিল তোমার অনুমোদন ছাড়া চালু হয় না |
-| `app/security.py` | লগইন, সাইন করা টোকেন, rate limit |
-| `app/static/index.html` | চ্যাট, মডেল, স্কিল/মেমরি, অনুমোদন ট্যাব |
+| `app/providers.py` | Free provider list (Groq, Gemini, OpenRouter, Cerebras, Mistral, GitHub Models, Hugging Face, Pollinations) + your own custom providers |
+| `app/llm.py` | Router: auto-falls through to the next model when one fails or hits its limit, remembers cooldowns |
+| `app/catalog.py` | Model catalog from Hugging Face / OpenRouter (up to 10,000), splits `catalog_only` from `runnable` |
+| `app/agent.py` | The agent loop. Runs on any chat model (JSON tool protocol) |
+| `app/tools.py` | web_search, fetch_url (SSRF-protected), calculator, remember/recall, load_skill, propose_skill, python_exec |
+| `app/skills.py` + `skills/` | File-based skills. A skill the agent proposes doesn't activate without your approval |
+| `app/security.py` | Login, signed tokens, rate limiting |
+| `app/static/index.html` | Chat, Models, Skills/Memory, Approvals tabs |
 
-প্রোভাইডার ও মডেলের তালিকা `app/data/providers.toml` থেকে আসে। এটা [freellmpool](https://github.com/0xzr/freellmpool)-এর (MIT, লাইসেন্স `app/data/freellmpool-LICENSE`) যাচাই করা ক্যাটালগ। Python 3.11+ লাগে।
+The provider and model list comes from `app/data/providers.toml`, a vetted catalog from [freellmpool](https://github.com/0xzr/freellmpool) (MIT, license at `app/data/freellmpool-LICENSE`). Needs Python 3.11+.
 
-## নতুন ফিচার
+## New features
 
-- **টিম মোড (মাল্টি-এজেন্ট):** চ্যাটে "টিম মোড" টিক দিন। একটা planner কাজ ভাগ করে (researcher, coder, analyst, writer), প্রত্যেকে একের পর এক কাজ করে আগের ফলাফল দেখে, শেষে সব মিলিয়ে উত্তর হয়। crewAI-র sequential প্রসেসের ধারণা অনুযায়ী লেখা।
-- **ভয়েস:** 🎤 বাটনে চেপে বাংলায় বলুন, "উত্তর পড়ে শোনাও" টিক দিলে উত্তর পড়ে শোনায়। ব্রাউজারের নিজস্ব স্পিচ ফিচার, ফ্রি, key লাগে না। Chrome/Edge-এ ভালো চলে, সব ব্রাউজারে না।
-- **টেলিগ্রাম বট:** @BotFather থেকে বট বানিয়ে `TELEGRAM_BOT_TOKEN` এবং আপনার নিজের চ্যাট আইডি `TELEGRAM_ALLOWED_IDS` সার্ভারের এনভায়রনমেন্টে দিন। তালিকার বাইরের কেউ বটকে দিয়ে কিছু করাতে পারবে না। `/new` দিলে নতুন কথোপকথন।
+- **Team mode (multi-agent):** check "Team mode" in chat. A planner splits the work across a researcher, coder, analyst and writer; each runs in turn, seeing the previous one's output, and their results are merged into one final answer. Written around crewAI's sequential-process idea.
+- **Voice:** tap the 🎤 button and speak in Bengali; check "Read answers aloud" to have replies read back. Uses the browser's own speech features — free, no key needed. Works well in Chrome/Edge, not every browser.
+- **Telegram bot:** create a bot with @BotFather, then set `TELEGRAM_BOT_TOKEN` and your own chat id in `TELEGRAM_ALLOWED_IDS` on the server's environment. No one outside that list can make the bot do anything. Send `/new` for a fresh conversation.
 
-- **MCP কানেক্টর:** `MCP_SERVERS='[{"name":"files","url":"https://host/mcp","headers":{"Authorization":"Bearer ..."}}]'` দিলে ওই MCP সার্ভারের টুল এজেন্ট পায়। প্রতিটি কলে আপনার অনুমোদন লাগে। শুধু HTTP সার্ভার চলে (stdio নয়, কারণ Render-এ Node নেই)।
-- **ব্রাউজার এজেন্ট:** `ALLOW_BROWSER=1` + `Dockerfile.browser` দিয়ে বিল্ড করুন। পেজ পড়তে অনুমোদন লাগে না, click/type-এ লাগে। Chromium-এর জন্য ১GB+ RAM লাগে, তাই Render ফ্রিতে (৫১২MB) চলবে না।
-- **শিডিউলার:** "স্কিল ও মেমরি" ট্যাবে প্রম্পট ও সময় দিন (কমপক্ষে ৫ মিনিট)। সার্ভার জেগে থাকলেই চলে। Render ফ্রি ১৫ মিনিট নিষ্ক্রিয় থাকলে ঘুমায়, তখন শিডিউল চলে না।
+- **MCP connectors:** set `MCP_SERVERS='[{"name":"files","url":"https://host/mcp","headers":{"Authorization":"Bearer ..."}}]'` and the agent gets that MCP server's tools. Every call still needs your approval. Only HTTP servers work (not stdio, since Render has no Node process).
+- **Browser agent:** set `ALLOW_BROWSER=1` and build with `Dockerfile.browser`. Reading a page needs no approval; clicking/typing does. Needs 1GB+ RAM for Chromium, so it won't run on Render's free tier (512MB).
+- **Scheduler:** give a prompt and a time (minimum 5 minutes) in the "Skills & memory" tab. Only runs while the server is awake. Render's free tier sleeps after 15 minutes idle, and schedules don't run while asleep.
 
-- **কোডিং এজেন্ট:** এজেন্ট একটা আলাদা workspace ফোল্ডারে ফাইল পড়তে (`fs_list`, `fs_read`) পারে। ফাইল লিখতে ও এডিট করতে (`fs_write`, `fs_edit`) আপনার অনুমোদন লাগে। ফোল্ডারের বাইরে (`../`, absolute path, symlink) যাওয়া যায় না। ফাইল "স্কিল ও মেমরি" ট্যাব থেকে ডাউনলোড করুন। Render ফ্রিতে রিডেপ্লয়ে ফাইল মুছে যায়।
+- **Coding agent:** the agent can read files in its own workspace folder (`fs_list`, `fs_read`). Writing or editing files (`fs_write`, `fs_edit`) needs your approval. It can't leave the folder (`../`, absolute paths, symlinks are blocked). Download files from the "Skills & memory" tab. On Render's free tier, files are lost on redeploy.
 
-- **স্ট্রিমিং উত্তর:** উত্তর একটু একটু করে আসে। জবটা সার্ভারে চলে, তাই মোবাইলে সিগন্যাল গেলে UI নিজে আবার যুক্ত হয়ে যেখান থেকে থেমেছিল সেখান থেকে চালায় (LibreChat-এর GenerationJobManager-এর ধারণা)। টুল কলের JSON ইউজারকে দেখানো হয় না, শুধু "⏳ tool: নাম" দেখায়। টিম মোড স্ট্রিম করে না।
-- **ডিসকর্ড বট:** `DISCORD_BOT_TOKEN` ও আপনার ইউজার আইডি `DISCORD_ALLOWED_IDS` দিন, আর Discord ডেভেলপার পোর্টালে বটের "Message Content Intent" চালু করুন। DM-এ বা মেনশন করলে উত্তর দেয়, শুধু তালিকার ইউজারকে।
-- **ভিজ্যুয়াল ওয়ার্কফ্লো বিল্ডার ("ওয়ার্কফ্লো" ট্যাব):** নোড যোগ করুন (শুরু, AI, টুল, টেমপ্লেট, শর্ত, শেষ), টেনে সাজান, "সংযোগ" চালু করে দুটো নোডে ট্যাপ করুন। আগের নোডের আউটপুট `{{নোড_আইডি}}` দিয়ে পাওয়া যায়, ইনপুট `{{start}}`। শর্ত নোডে true/false দুই শাখা। অনুমোদন লাগে এমন টুল ওয়ার্কফ্লোতে চলে না। সর্বোচ্চ ৩০ নোড, ১০টা AI নোড।
+- **Streaming replies:** answers arrive a bit at a time. The job runs on the server, so if a phone loses signal the UI reconnects on its own and picks up from where it stopped (the idea behind LibreChat's GenerationJobManager). Tool-call JSON isn't shown to the user — only "⏳ tool: name". Team mode doesn't stream.
+- **Discord bot:** set `DISCORD_BOT_TOKEN` and your user id in `DISCORD_ALLOWED_IDS`, and turn on the bot's "Message Content Intent" in the Discord developer portal. Replies in DMs or when mentioned, only for listed users.
+- **Visual workflow builder (the "Workflows" tab):** add nodes (start, AI, tool, template, condition, end), drag them into place, turn on "Connect" and tap two nodes. An earlier node's output is available as `{{node_id}}`, the input as `{{start}}`. A condition node has true/false branches. A tool that needs approval can't run inside a workflow. Up to 30 nodes, 10 AI nodes.
 
-## সোর্স পড়ে যা পেয়েছি
+## What reading the source taught us
 
-| রেপো | কী পেলাম | আমাদের কোডে কী হলো |
+| Repo | What we took from it | What it became in our code |
 |---|---|---|
-| Dify | গ্রাফ JSON-এ `nodes` ও `edges` (`source`/`target`), নোডের ধরন: llm, agent, শর্ত ইত্যাদি | ওয়ার্কফ্লোর একই ধাঁচের গ্রাফ |
-| AutoGPT | ১৪৯টা "block", প্রতিটার নির্দিষ্ট ইনপুট/আউটপুট | নোড টাইপ ও টুল নোড |
-| OpenHands | মূল রেপো এখন শুধু ফ্রন্টএন্ড। এজেন্টের কোড `OpenHands/software-agent-sdk`-এ গেছে (ইভেন্ট, নিরাপত্তা বিশ্লেষণ, কনফার্মেশন নীতি, context condenser) | অনুমোদন-ভিত্তিক টুল (কনফার্মেশনের ধারণা) |
-| Goose | `streamable_http` এক্সটেনশন, টুল কনফার্মেশন, শিডিউল টুল, সাবএজেন্ট | HTTP MCP কানেক্টর, অনুমোদন, শিডিউলার |
-| LibreChat | ব্যাকগ্রাউন্ড জেনারেশন জব ও পুনরায় সংযোগ | স্ট্রিমিং জব |
+| Dify | Graph JSON with `nodes` and `edges` (`source`/`target`), node types: llm, agent, condition, etc. | The same kind of graph for workflows |
+| AutoGPT | 149 "blocks", each with defined inputs/outputs | Node types and tool nodes |
+| OpenHands | The main repo is now frontend-only. The agent code moved to `OpenHands/software-agent-sdk` (events, security analysis, confirmation policy, context condenser) | Approval-gated tools (the confirmation idea) |
+| Goose | `streamable_http` extension, tool confirmation, schedule tool, sub-agents | HTTP MCP connector, approvals, scheduler |
+| LibreChat | Background generation jobs and reconnection | Streaming jobs |
 
-| Cline | CLI/IDE/ডেস্কটপ কোডিং এজেন্ট, human-in-the-loop অনুমোদন, MCP, শিডিউল | অনুমোদন + MCP + শিডিউলার (একই ধারণা) |
-| Leon | ব্যক্তিগত সহকারী, নিজের সম্পর্কে মনে রাখে | মেমরি নোট |
-| Open Interpreter | Codex-এর ফর্ক, সস্তা মডেলের জন্য harness emulation (Rust, ডেস্কটপ টার্মিনাল) | কোড চালানোর টুল (সীমিত, অনুমোদন সহ); harness নকল করিনি |
-| Grok-1 | 314B MoE ওয়েটের JAX উদাহরণ, চালাতে বিশাল GPU লাগে | কিছু নেওয়া যায়নি; ফ্রি হোস্টিংয়ে অসম্ভব |
+| Cline | CLI/IDE/desktop coding agent, human-in-the-loop approval, MCP, scheduling | Approvals + MCP + scheduler (same idea) |
+| Leon | Personal assistant that remembers things about you | Memory notes |
+| Open Interpreter | A Codex fork with harness emulation for cheap models (Rust, desktop terminal) | A limited, approval-gated code-execution tool; did not copy the harness emulation |
+| Grok-1 | A JAX example of 314B MoE weights, needs huge GPUs to run | Nothing usable; impossible on free hosting |
 
-## এই ধাপে যা যোগ হলো
-- **Condenser (OpenHands-এর ধারণা):** কথোপকথন `CONDENSE_CHARS` (ডিফল্ট ১২০০০ অক্ষর) ছাড়ালে পুরনো অংশের সারাংশ বানায়, শেষ `CONDENSE_KEEP` (৮)টা বার্তা অক্ষত রাখে। কিছু মুছে যায় না, শুধু মডেলকে পাঠানো ইতিহাস ছোট হয়।
-- **ওয়ার্কফ্লো লুপ:** `map` নোড টেক্সটের প্রতি লাইনে (সর্বোচ্চ ২০) প্রম্পট চালায়, `{{item}}` ব্যবহার করা যায়।
-- **সমান্তরাল শাখা:** একে অপরের ওপর নির্ভর করে না এমন নোড একসাথে চলে (৪ থ্রেড)। এক রানে সর্বোচ্চ ৪০ মডেল কল।
-- **প্রোভাইডার পরীক্ষা:** মডেল ট্যাবে "প্রোভাইডার পরীক্ষা" বাটন (`POST /api/providers/check`) প্রতিটি প্রোভাইডারকে একটা ছোট অনুরোধ পাঠিয়ে দেখায় কোনটা সত্যিই চলছে। **ডিপ্লয়ের পর প্রথম কাজ এটা চালানো**, কারণ আসল প্রোভাইডার আমি এখানে যাচাই করতে পারিনি।
-- **আসল FastAPI টেস্ট:** `tests/e2e_http.py` আসল FastAPI+uvicorn চালিয়ে HTTP দিয়ে লগইন, SSE স্ট্রিম, ওয়ার্কফ্লো ইত্যাদি টেস্ট করে। চালাতে: `pip install -r requirements.txt` তারপর `python -m unittest discover -s tests -p "e2e_http.py"`।
+## What this step added
+- **Condenser (OpenHands' idea):** once a conversation passes `CONDENSE_CHARS` (default 12,000 characters), older parts get summarized, keeping the last `CONDENSE_KEEP` (8) messages intact. Nothing is deleted — only the history sent to the model shrinks.
+- **Workflow loop:** a `map` node runs its prompt once per line of text (up to 20), using `{{item}}`.
+- **Parallel branches:** nodes that don't depend on each other run together (4 threads). Up to 40 model calls per run.
+- **Provider check:** a "Provider check" button in the Models tab (`POST /api/providers/check`) pings every provider with a small request to show which ones actually work. **Run this first after deploying** — I couldn't verify real providers from here.
+- **Real FastAPI tests:** `tests/e2e_http.py` runs a real FastAPI+uvicorn server and tests login, SSE streaming, workflows and more over HTTP. To run: `pip install -r requirements.txt` then `python -m unittest discover -s tests -p "e2e_http.py"`.
 
-**যা আমি যাচাই করতে পারিনি (সৎভাবে):** আসল প্রোভাইডারে কল (এখানে নেটওয়ার্ক বন্ধ), আসল Discord/Telegram বট, Docker বিল্ড, Render ডিপ্লয়, আসল MCP সার্ভার। কোড এগুলোর জন্য লেখা ও mock দিয়ে টেস্ট করা, কিন্তু "১০০% কাজ করবে" বলা যাবে না। Cline-এর মতো বাকি রেপো (DostBot, OpenMausBot, Artemis ইত্যাদি) থেকে শুধু README-স্তরের ধারণা নিয়েছি, পুরো কোড পড়িনি।
+**What I honestly couldn't verify:** real calls to providers (network is closed here), real Discord/Telegram bots, Docker builds, Render deploys, real MCP servers. The code is written and tested with mocks for these, but I can't say they're "100% working". For the rest of the repos (DostBot, OpenMausBot, Artemis, etc.) I only took README-level ideas, not a full code read.
 
-**এখনো নেই:** সাবএজেন্ট, ওয়ার্কফ্লোতে RAG নোড, while-লুপ/সাইকেল।
+**Still missing:** sub-agents, a RAG node in workflows, while-loops/cycles.
 
 
-## নতুন লিংক বিশ্লেষণ (ধাপ ৯)
-| লিংক | কী পেলাম | সিদ্ধান্ত |
+## New link analysis (step 9)
+| Link | What we took | Decision |
 |---|---|---|
-| 500-AI-Agents-Projects | ফ্রেমওয়ার্কভিত্তিক ব্যবহারের উদাহরণ (ইমেইল, মিটিং নোট, ডেটা বিশ্লেষণ, নিউজ ইত্যাদি) | ৪টা নতুন স্কিল: `email-drafting`, `meeting-notes`, `data-analysis`, `news-summary` |
-| public-apis | LLM-সংক্রান্ত এন্ট্রি: Mistral, OpenRouter, Eden AI, Opper, onomeo (সবই key লাগে) | Mistral ও OpenRouter আগে থেকেই ক্যাটালগে আছে। Eden AI, Opper, onomeo-র base URL যাচাই করতে পারিনি (সাইট অ্যাক্সেস বন্ধ), তাই যোগ করিনি। নিজে যোগ করতে চাইলে `CUSTOM_PROVIDERS` ব্যবহার করো |
-| topics/free-apikey, free-api | বেশিরভাগই DeepSeek/Grok/Doubao ওয়েব-চ্যাটকে প্রক্সি করে "ফ্রি API" বানানো রেপো; এছাড়া nejib1/Free-LLM (ডিরেক্টরি + রাউটার), ollamafreeapi | ওয়েব-প্রক্সি রেপো **বাদ**: এগুলো ওই সাইটের শর্ত ভাঙে, অ্যাকাউন্ট ব্যান ও হঠাৎ বন্ধ হওয়ার ঝুঁকি। ডিরেক্টরি/রাউটার আমাদের রাউটারেরই একই ধারণা |
-| (ধাপ ১১) OpenUltron, ponytail, caveman, ui-ux-pro-max-skill, archify, claude-mem, ECC, gstack, anthropics/skills | সবকটা Apache-2.0/MIT। কোড কপি করিনি, ধারণা নিয়ে নিজে লেখা ৫টা স্কিল যোগ করেছি | `lazy-coding` (ponytail), `short-answers` (caveman), `ui-ux-review`, `architecture-diagram` (archify), `session-notes` (claude-mem)। ECC/gstack কোডিং-এজেন্টের স্ল্যাশ-কমান্ড সেট, আমাদের চ্যাটে সরাসরি খাটে না; ppt-master/hyperframes স্লাইড/ভিডিও রেন্ডার করে (ভারী টুল, ফ্রি সার্ভারে নয়); artemis আসল ফোন চালায়, OpenUltron লোকাল ভয়েস, dostbot/OpenMausBot ডেস্কটপ/হোয়াটসঅ্যাপ ক্লায়েন্ট: ক্লাউড ফ্রি সার্ভারে হয় না, তাই বাদ |
-| fingerprintjs | ব্রাউজার ফিঙ্গারপ্রিন্টিং লাইব্রেরি | **বাদ**: এজেন্টের কাজে লাগে না; ফ্রি API-র লিমিট এড়াতে ব্যবহার করলে সেবার শর্ত ভাঙে |
+| 500-AI-Agents-Projects | Framework-based usage examples (email, meeting notes, data analysis, news, etc.) | 4 new skills: `email-drafting`, `meeting-notes`, `data-analysis`, `news-summary` |
+| public-apis | LLM-related entries: Mistral, OpenRouter, Eden AI, Opper, onomeo (all need keys) | Mistral and OpenRouter are already in the catalog. Couldn't verify Eden AI's, Opper's or onomeo's base URLs (site access was blocked), so didn't add them. Use `CUSTOM_PROVIDERS` to add them yourself |
+| topics/free-apikey, free-api | Mostly repos that turn DeepSeek/Grok/Doubao web chat into a "free API" by proxying it; also nejib1/Free-LLM (directory + router), ollamafreeapi | **Skipped** the web-proxy repos: they break those sites' terms, risking account bans and sudden shutdowns. The directory/router repos are the same idea as our own router |
+| (step 11) OpenUltron, ponytail, caveman, ui-ux-pro-max-skill, archify, claude-mem, ECC, gstack, anthropics/skills | All Apache-2.0/MIT. Didn't copy code — wrote 5 skills of our own based on the ideas | `lazy-coding` (ponytail), `short-answers` (caveman), `ui-ux-review`, `architecture-diagram` (archify), `session-notes` (claude-mem). ECC/gstack are slash-command sets for coding agents, don't map directly to our chat; ppt-master/hyperframes render slides/video (heavy tools, not for a free server); artemis runs a real phone, OpenUltron is a local voice assistant, dostbot/OpenMausBot are desktop/WhatsApp clients: none of these work on a free cloud server, so skipped |
+| fingerprintjs | A browser-fingerprinting library | **Skipped**: not useful for the agent's job; using it to dodge free-API limits would break those services' terms |
 
-## ধাপ ১০: নামওয়ালা বট, গ্রুপ চ্যাট, ask_user, পেজ
-- **বট ট্যাব:** নাম, কাজের বর্ণনা ও মডেল দিয়ে বট বানাও (সর্বোচ্চ ২০)। বটের চ্যাট সবসময় ওই বটের ব্যক্তিত্বে চলে। বটের নিজস্ব স্কিল/মেমরি নেই, সব বট একই স্কিল ও নোট ব্যবহার করে।
-- **গ্রুপ চ্যাট:** চ্যাটে "গ্রুপ চ্যাট" টিক দিলে প্রথম ৪টা বট একে একে উত্তর দেয় ও আগের জনের কথা দেখে। উত্তর `[নাম]` দিয়ে শুরু হয়। স্ট্রিমিং নেই, সবার শেষ হলে দেখায়।
-- **ask_user:** এজেন্ট থেমে প্রশ্ন করে, অপশন বাটন হিসেবে আসে। বাটন বা টাইপ করা উত্তর পরের মেসেজ হিসেবে যায়।
-- **পেজ:** এজেন্ট `make_page` দিয়ে ইন্টারেক্টিভ HTML পেজ বানায় (সর্বোচ্চ ১০০ KB)। পেজ ট্যাবে `sandbox` iframe-এ খোলে: পেজ তোমার লগইন টোকেন পড়তে পারে না, আর CSP দিয়ে নেটওয়ার্কে কিছু পাঠাতেও পারে না।
-- **সার্ভার ট্যাব:** মেমরি, CPU লোড, আপটাইম, চালু প্রোভাইডার ও রেকর্ডের সংখ্যা (`/api/status`)। এটা ক্লাউড সার্ভারের তথ্য, তোমার ফোনের নয়।
-- **যা নেই:** ফোন/পিসির অ্যাপ চালানো (ক্লাউড সার্ভার তা পারে না), রিয়েল-টাইম ভয়েস।
-- **ড্যাশবোর্ড ট্যাব (লগইনের পর প্রথম পেজ):** জ্বলজ্বলে নীল প্যানেলে এজেন্ট (কোন বটের কয়টা চ্যাট), সিস্টেম মিটার, সাম্প্রতিক চ্যাট, স্কিল-টেমপ্লেট। প্যানেল থেকে ক্লিক করে চ্যাটে যাওয়া যায়।
-- **নতুন ডিজাইন:** বড় স্ক্রিনে মেসেঞ্জারের মতো: বাঁয়ে মেনু, মাঝে চ্যাট, ডানে "ক্রু" (রঙিন অবতারসহ বটের তালিকা, ক্লিক করলে ওই বট বাছা হয়)। মেসেজে প্রেরকের নাম দেখায়। ফোনে আগের মতো উপরে ট্যাব। গাঢ় নীল থিম, ফোনে/পিসিতে লাইট মোড থাকলে হালকা।
+## Step 10: named bots, group chat, ask_user, pages
+- **Bots tab:** create bots with a name, job description and model (up to 20). A bot's chat always runs in that bot's persona. Bots don't have their own skills/memory — all bots share the same skills and notes.
+- **Group chat:** check "Group chat" in chat and the first 4 bots reply in turn, each seeing what came before. Replies start with `[Name]`. No streaming — shown once everyone's done.
+- **ask_user:** the agent pauses to ask a question, shown as option buttons. A button click or typed answer goes in as the next message.
+- **Pages:** the agent builds an interactive HTML page with `make_page` (up to 100 KB). Opens in a `sandbox` iframe in the Pages tab: the page can't read your login token, and CSP stops it sending anything over the network.
+- **Server tab:** memory, CPU load, uptime, enabled providers and record counts (`/api/status`). This is the cloud server's own stats, not your phone's.
+- **Not included:** running apps on your phone/PC (a cloud server can't do that), real-time voice.
+- **Dashboard tab (first page after login):** a glowing blue panel with agents (how many chats per bot), system meters, recent chats, skill templates. Click through from the panel straight into chat.
+- **New design:** messenger-style on large screens — menu on the left, chat in the middle, a "Crew" list on the right (bots with colored avatars; click one to select it). Messages show the sender's name. On phones, tabs stay on top like before. Dark blue theme, lighter if your phone/PC is in light mode.
 
-## ধাপ ১১: ফেসবুক ও ইউটিউব ম্যানেজ (সোশ্যাল টুল)
-এআই এজেন্ট এখন এই টুলগুলো ব্যবহার করতে পারে: `fb_post` (টেক্সট/লিংক/ছবি/ভিডিও পোস্ট), `fb_posts`, `fb_comments`, `fb_reply`, `yt_comments`, `yt_reply`, `social_status`।
-- **নিরাপত্তা:** পোস্ট ও রিপ্লাই পাঠানোর আগে প্রতিবার আপনার অনুমোদন লাগে (অনুমোদন ট্যাব)। এতে ভুল পোস্ট বা স্প্যাম-ব্যান এড়ানো যায়। পড়ার টুলে অনুমোদন লাগে না।
-- **সেটআপ (Render → Environment):** `FB_PAGES=[{"name":"MyPage","page_id":"123","access_token":"..."}]`। ইউটিউব কমেন্ট পড়তে `YT_API_KEY` (ফ্রি)। ইউটিউবে রিপ্লাই দিতে `YT_CLIENT_ID`, `YT_CLIENT_SECRET`, `YT_REFRESH_TOKEN` (গুগল OAuth, ঝামেলা বেশি)।
-- **টোকেন কখনো GitHub বা চ্যাটে দেবেন না।** টোকেন এআই-কে দেখানো হয় না, ত্রুটির বার্তাতেও আসে না।
-- **সীমা:** ফেসবুক কমেন্ট পড়া/রিপ্লাইয়ের জন্য টোকেনে `pages_read_engagement`, `pages_manage_engagement` পারমিশন লাগে; অ্যাপ ডেভেলপমেন্ট মোডে থাকলে অনেক কাজ শুধু অ্যাপের রোলধারীদের জন্য চলে। ইউটিউবে ভিডিও আপলোড নেই (ইউটিউব স্টুডিওতে নিজে দিন)। ভিডিও পোস্টে সরাসরি পাবলিক `.mp4` https লিংক লাগে।
-- **নিজে স্কিল বানানো:** এজেন্ট ওয়েবে খুঁজে `skill-builder` দিয়ে নতুন স্কিলের প্রস্তাব দেয়; আপনি স্কিল ট্যাবে অনুমোদন দিলে চালু হয় (এটা ইচ্ছে করে রাখা, যাতে ওয়েব থেকে আসা কুনির্দেশ স্থায়ী স্কিল হয়ে না যায়)।
-- নতুন স্কিল: `social-posting`, `comment-manager`, `youtube-seo`, `content-calendar`, `skill-builder`।
-- **অন্যের কন্টেন্ট আবার আপলোড করবেন না:** কপিরাইট স্ট্রাইক হয়, মনিটাইজেশন যায়, পেজ বন্ধ হতে পারে।
+## Step 11: managing Facebook and YouTube (social tools)
+The AI agent can now use these tools: `fb_post` (text/link/image/video posts), `fb_posts`, `fb_comments`, `fb_reply`, `yt_comments`, `yt_reply`, `social_status`.
+- **Security:** posting and replying both need your approval every time (Approvals tab), to avoid a bad post or a spam ban. Reading tools need no approval.
+- **Setup (Render → Environment):** `FB_PAGES=[{"name":"MyPage","page_id":"123","access_token":"..."}]`. For reading YouTube comments, `YT_API_KEY` (free). For replying on YouTube, `YT_CLIENT_ID`, `YT_CLIENT_SECRET`, `YT_REFRESH_TOKEN` (Google OAuth, more setup work).
+- **Never put tokens in GitHub or in chat.** Tokens are never shown to the AI and never appear in error messages.
+- **Limits:** reading/replying to Facebook comments needs `pages_read_engagement` and `pages_manage_engagement` permissions on the token; while the app is in developer mode, a lot of this only works for the app's own role-holders. No YouTube video upload (do that yourself in YouTube Studio). Video posts need a direct public `.mp4` https link.
+- **Building its own skills:** the agent can search the web and propose new skills with `skill-builder`; they only activate once you approve them in the Skills tab (intentional, so a bad instruction found on the web can't quietly become a permanent skill).
+- New skills: `social-posting`, `comment-manager`, `youtube-seo`, `content-calendar`, `skill-builder`.
+- **Don't re-upload someone else's content:** it causes copyright strikes, can cost you monetization, and can get a page shut down.
 
-## ১. লোকালি চালানো (ঐচ্ছিক)
+## 1. Run locally (optional)
 
 ```bash
 pip install -r requirements.txt
-cp .env.example .env        # তারপর .env এডিট করো
+cp .env.example .env        # then edit .env
 set -a; . ./.env; set +a
 uvicorn app.main:app --port 8000
 ```
 
-টেস্ট (শুধু Python লাগে): `python -m unittest discover -s tests -v`
+Tests (only needs Python): `python -m unittest discover -s tests -v`
 
-## ২. Render-এ ডেপ্লয়
+## 2. Deploy on Render
 
-1. এই ফোল্ডার GitHub-এ **private** রেপোতে পুশ করো।
-2. Render → New → Blueprint → রেপো বেছে নাও (`render.yaml` নিজে থেকে পড়বে)।
-3. Environment-এ `ADMIN_PASSWORD` দাও এবং **অন্তত একটা** ফ্রি প্রোভাইডার key দাও।
-4. ডেপ্লয় শেষে URL খুলে `admin` + তোমার পাসওয়ার্ডে লগইন করো।
-5. "মডেল" ট্যাবে **প্রোভাইডার রিফ্রেশ** চাপো, তারপর ক্যাটালগ সিঙ্ক।
+1. Push this folder to a **private** GitHub repo.
+2. Render → New → Blueprint → pick the repo (it reads `render.yaml` on its own).
+3. In Environment, set `ADMIN_PASSWORD` and **at least one** free provider key.
+4. Once deployed, open the URL and log in as `admin` with your password.
+5. In the "Models" tab, hit **Refresh providers**, then sync the catalog.
 
-## key ছাড়া চলা (ডিফল্ট)
+## 3. Not just Render — two more free options
 
-কোনো key না দিলেও চলে। কীলেস প্রোভাইডার: **OVHcloud AI Endpoints** (OVH-এর ডক অনুযায়ী anonymous টিয়ার আছে), **Pollinations**, এবং **LLM7**, **Kilo** (এ দুটো কীলেস বলে তৃতীয় পক্ষ জানিয়েছে, আমি যাচাই করিনি)। চালু হওয়ার সময় অ্যাপ নিজে প্রতিটি প্রোভাইডারকে জিজ্ঞেস করে কোন মডেল পাওয়া যায়, তারপর `auto` রাউটিং সেগুলো ব্যবহার করে।
+**a) On your own phone (Termux)** — no risk of losing data at all, because the database lives on your own phone's storage; nothing wipes it on a redeploy or a sleep cycle. Works the same way Hermes runs on Termux. Full steps: **`TERMUX-SETUP.md`**.
 
-## আরও বেশি লিমিট চাইলে (ঐচ্ছিক, ফ্রি key)
+**b) Hugging Face Spaces (Docker Space)** — no code changes needed, the same `Dockerfile` works.
+1. huggingface.co/new-space → pick SDK: **Docker**, give it a name.
+2. Push this folder to that Space's git remote (`git remote add space <space-git-url>`).
+3. In the Space's Settings → Variables and secrets, set `SECRET_KEY`, `ADMIN_PASSWORD`, and at least one provider key.
+4. Once it builds, log in at the Space's URL.
 
-Groq (console.groq.com), Google AI Studio (aistudio.google.com), OpenRouter (openrouter.ai), Cerebras, Mistral, GitHub Models, Hugging Face। key দিলে সেই প্রোভাইডার আগে চেষ্টা হয় এবং লিমিট বাড়ে। ফ্রি লিমিট ও মডেলের নাম প্রায়ই বদলায়। `GROQ_MODELS=...` দিয়ে নাম বদলানো যায়।
+Honestly: HF Spaces also sleeps when idle on the free tier (same as Render), but its small free "Storage Bucket" survives a restart — only the Space's default disk (like Render's) gets wiped on restart. The free quota should be enough for this bot's small SQLite database, with no extra cost — but Hugging Face doesn't clearly state how many GB that is, so check it yourself once.
 
-## মডেল বাছাই (চ্যাটের মডেল বক্সে লিখুন)
+## Running without keys (default)
 
-| লিখুন | কী হয় |
+Works with no key at all. Keyless providers: **OVHcloud AI Endpoints** (per OVH's docs, there's an anonymous tier), **Pollinations**, and **LLM7**, **Kilo** (these two are reported keyless by a third party; I haven't verified it myself). On startup, the app asks every provider which models are available, and `auto` routing uses those.
+
+## For higher limits (optional, free keys)
+
+Groq (console.groq.com), Google AI Studio (aistudio.google.com), OpenRouter (openrouter.ai), Cerebras, Mistral, GitHub Models, Hugging Face. Adding a key makes that provider get tried first and raises your limits. Free limits and model names change often. Use `GROQ_MODELS=...` to change the model names.
+
+## Picking a model (type it in chat's model box)
+
+| Type this | What happens |
 |---|---|
-| `auto` | প্রোভাইডারের ক্রমে চেষ্টা করে, ফেল বা কোটা শেষ হলে পরেরটায় যায় |
-| `llama-3.3-70b` (শুধু নাম) | যত প্রোভাইডার এই মডেল দেয় সবকটা আলাদা রুট হিসেবে চেষ্টা হয়, একটার কোটা শেষ হলে পরেরটা |
-| `groq:llama-3.3-70b-versatile` | নির্দিষ্ট প্রোভাইডারের নির্দিষ্ট মডেল |
-| `hf:org/model-name` | ক্যাটালগের যেকোনো Hugging Face মডেল Hugging Face router দিয়ে চেষ্টা (HF_TOKEN লাগে, আর কোনো প্রোভাইডার মডেলটা হোস্ট করলে তবেই চলে) |
+| `auto` | Tries providers in order, moves to the next on failure or quota |
+| `llama-3.3-70b` (name only) | Tries every provider that serves this model as a separate route, moving on once one runs out of quota |
+| `groq:llama-3.3-70b-versatile` | A specific model on a specific provider |
+| `hf:org/model-name` | Tries any Hugging Face model in the catalog through the Hugging Face router (needs `HF_TOKEN`, and only works if some provider actually hosts that model) |
 
-## সীমাবদ্ধতা (সৎভাবে)
+## Limitations (honestly)
 
-- **১০,০০০ মডেল = ক্যাটালগ, গ্যারান্টি নয়।** ১০,০০০ এন্ট্রি যোগ হবে এবং `hf:` দিয়ে যেকোনোটা চেষ্টা করা যাবে, কিন্তু সব ১০,০০০ চলবে এমন নিশ্চয়তা কেউ দিতে পারে না: বেশিরভাগ মডেল কোনো ফ্রি প্রোভাইডার হোস্ট করে না।
-- **একাধিক অ্যাকাউন্টে key ঘুরিয়ে কোটা বাড়ানোর সুবিধা বানাইনি।** এটা প্রোভাইডারদের শর্তের বিরুদ্ধে, অ্যাকাউন্ট বন্ধ হতে পারে।
-- **কোনগুলো চলে:** শুধু ওই মডেলগুলো, যেগুলো তোমার key-ওয়ালা প্রোভাইডার সার্ভ করে। UI-তে `runnable` ও `catalog_only` আলাদা দেখায়।
-- **"লিমিট ছাড়া" বলে কিছু নেই।** কীলেস প্রোভাইডারদের লিমিট সার্ভারের IP ধরে (মোটামুটি ঘণ্টায় ৬০-২০০ রিকোয়েস্ট, বদলায়)। লিমিট শেষ হলে অ্যাপ অন্য প্রোভাইডারে যায়, সবগুলো শেষ হলে এরর দেয়। মডেলগুলো মাঝারি মানের, বড় মডেলের মতো নয়।
-- **Puter.js যোগ করিনি।** এটা প্রতিটি ইউজারের নিজের Puter অ্যাকাউন্টে খরচ ধরে (সাইন-ইন লাগে) এবং শুধু ব্রাউজারে চলে বলে ডক্সে দেখা যায়। আর তৃতীয় পক্ষের স্ক্রিপ্ট আপনার লগইন টোকেন পড়তে পারত।
-- **Render ফ্রিতে ডিস্ক স্থায়ী নয়।** রিডেপ্লয়ে SQLite (চ্যাট, মেমরি) মুছে যায়। `/api/export` দিয়ে ব্যাকআপ নাও। পরের ধাপে Supabase/Postgres যোগ হবে। ১৫ মিনিট অব্যবহৃত থাকলে অ্যাপ ঘুমায়, প্রথম রিকোয়েস্ট ধীর হবে।
-- রানটাইমে অনুমোদন করা স্কিলও Render ফ্রিতে রিডেপ্লয়ে মুছে যায়। স্থায়ী স্কিল `skills/` ফোল্ডারে রেপোতে যোগ করো।
-- **কোড চালানো ডিফল্টে বন্ধ।** `ALLOW_CODE_EXEC=1` দিলে চালু হয়, তখনও প্রতিটি রানে তোমার অনুমোদন লাগে। এটা সীমিত সাবপ্রসেস, পূর্ণ sandbox নয়। ওই কন্টেইনারেই তোমার অ্যাপ চলে, তাই চালু করার আগে ঝুঁকি বুঝে নাও।
-- **এখনো নেই:** স্ল্যাক বট, RAG (ডকুমেন্ট থেকে উত্তর)। টিম মোডে অনুমোদন লাগলে শুধু ওই এজেন্ট এগোয়, বাকি পরিকল্পনা নিজে থেকে চলে না।
+- **10,000 models = a catalog, not a guarantee.** 10,000 entries get added and anything can be tried with `hf:`, but no one can guarantee all 10,000 actually run: most models aren't hosted by any free provider.
+- **No key-rotation trick across multiple accounts to raise quotas.** That breaks providers' terms and can get accounts banned.
+- **What actually runs:** only the models served by the providers whose keys you've set. The UI shows `runnable` separately from `catalog_only`.
+- **There's no such thing as "unlimited".** Keyless providers rate-limit by the server's IP (roughly 60-200 requests/hour, and it varies). Once a limit is hit, the app moves to another provider; once they're all exhausted, it errors out. These models are mid-tier, not comparable to the big ones.
+- **Didn't add Puter.js.** It bills usage to each user's own Puter account (needs sign-in) and, per its docs, only runs in the browser. A third-party script like that could also read your login token.
+- **Render's free disk isn't persistent.** SQLite (chats, memory) is wiped on redeploy. Back up with `/api/export`. A Supabase/Postgres option is planned for a later step. The app sleeps after 15 minutes idle, so the first request after that will be slow.
+- Skills approved at runtime are also wiped on redeploy on Render's free tier. For a skill you want to keep, add it to the `skills/` folder in the repo.
+- **Code execution is off by default.** Set `ALLOW_CODE_EXEC=1` to turn it on, and even then every run still needs your approval. It's a restricted subprocess, not a full sandbox — it runs in the same container as your app, so understand the risk before turning it on.
+- **Still missing:** a Slack bot, RAG (answering from documents). In team mode, if a step needs approval only that agent is blocked — the rest of the plan doesn't proceed on its own.
 
-## রিভার্স ইঞ্জিনিয়ারিং নিয়ে
+## On reusing other projects' code
 
-১৬টা রেপোর কোড হুবহু মেশানো হয়নি এবং হবেও না (লাইসেন্স ও dependency ঝুঁকি)। প্যাটার্নগুলো নিজের মতো করে লেখা হয়েছে: Hermes-এর স্কিল ও মেমরি লুপ, Goose/Cline-এর টুল ও অনুমোদন মডেল, OpenHands-এর রানটাইম আলাদা রাখা, LibreChat-এর চ্যাট UI ধারণা।
+Code from the 16 repos reviewed was not, and will not be, merged in verbatim (licensing and dependency risk). The patterns were rewritten in our own words: Hermes' skill-and-memory loop, Goose/Cline's tool-and-approval model, OpenHands' separation of the runtime, LibreChat's chat-UI ideas.
 
-## পরের ধাপ
+## Next steps
 
-1. Supabase/Postgres স্টোরেজ অ্যাডাপ্টার।
-2. স্ট্রিমিং + মাল্টি-এজেন্ট (planner/worker)।
-3. MCP টুল কানেক্টর।
-4. ব্রাউজার এজেন্ট (আলাদা সার্ভিসে, কারণ Render ফ্রিতে RAM কম)।
-5. টেলিগ্রাম বট।
-
-
-## Free VPN & Proxy Integration (Topic: free-vpn-unlimited)
-- **Anti-Censorship & VPN Tooling:** Integrated references and support for Xray, V2Ray, Marzban, and proxy subscription management.
-- **Social Media & Content Automation:** Integrated workflows for social content referenced via viral reels and campaigns (e.g., Instagram reels automation and privacy tech sharing).
+1. A Supabase/Postgres storage adapter.
+2. Streaming + multi-agent (planner/worker).
+3. MCP tool connectors.
+4. A browser agent (as a separate service, since Render's free tier is short on RAM).
+5. A Telegram bot.

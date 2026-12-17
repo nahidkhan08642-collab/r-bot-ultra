@@ -1,32 +1,32 @@
-# প্রথম আয়ের পরিকল্পনা (ফ্রি, ৭ দিন)
+# First-income plan (free, 7 days)
 
-কোনো আয়ের নিশ্চয়তা নেই। এটা সবচেয়ে দ্রুত ও ফ্রি পথের নকশা: স্থানীয় ছোট ব্যবসা/চাকরিপ্রার্থীকে AI-সহায়তায় লেখার সেবা দেওয়া, টাকা বিকাশ/নগদে।
+No income is guaranteed. This is a sketch of the fastest, free route: offer AI-assisted writing services to local small businesses/job seekers, paid via bKash/Nagad.
 
-## কী বেচবেন (R-Bot Ultra-তে স্কিল তৈরি আছে)
-| সেবা | কাদের লাগে | স্কিল |
+## What to sell (R-Bot Ultra already has skills for these)
+| Service | Who needs it | Skill |
 |---|---|---|
-| সিভি / কভার লেটার | চাকরিপ্রার্থী | cv-writing |
-| পণ্যের বর্ণনা, ফেসবুক সেলস পোস্ট | অনলাইন দোকান | product-description |
-| বাংলা-ইংরেজি অনুবাদ/প্রুফরিড | ছাত্র, ছোট কোম্পানি | translation-service |
-| ক্লায়েন্টকে উত্তর/দামের মেসেজ | আপনার নিজের কাজে | client-reply |
+| CV / cover letter | Job seekers | cv-writing |
+| Product descriptions, Facebook sales posts | Online shops | product-description |
+| Bengali-English translation/proofreading | Students, small companies | translation-service |
+| Replies/pricing messages to clients | For your own work | client-reply |
 
-## ৭ দিনের ধাপ
-1. **দিন ১:** একটা ফেসবুক পেজ বা নিজের প্রোফাইলে সেবার তালিকা ও দাম লিখুন। প্রথমে কম দাম (যেমন সিভি ২০০-৩০০ টাকা)। দাম আপনি ঠিক করবেন, বাজার দেখে।
-2. **দিন ২:** R-Bot Ultra দিয়ে ৩টা নমুনা কাজ বানান (নিজের বা কাল্পনিক নামে, "নমুনা" লিখে)। আসল ক্লায়েন্ট বলে চালাবেন না।
-3. **দিন ৩-৫:** নিজের চেনা লোক, পাড়ার দোকান, ফেসবুক গ্রুপে (গ্রুপের নিয়ম মেনে) সরাসরি জানান। প্রতিজনকে আলাদা করে লিখুন, একই মেসেজ অচেনা অনেকের কাছে পাঠাবেন না, এটা স্প্যাম।
-4. **দিন ৬:** কাজ দিন, ক্লায়েন্টকে পড়ে দেখতে বলুন। AI-এর লেখা নিজে একবার পড়ে ঠিক করে দেবেন (ভুল তথ্য বা বানানো তথ্য থাকলে বাদ)।
-5. **দিন ৭:** বিকাশ/নগদে টাকা নিন (কাজ দেখানোর পর বা অর্ধেক আগে)। একটা ছোট মন্তব্য চেয়ে নিন, আসল মন্তব্য ছাড়া কিছু দেখাবেন না।
+## 7-day plan
+1. **Day 1:** List your services and prices on a Facebook page or your own profile. Start low (e.g. a CV for 200-300 taka). Set the price yourself, based on the market.
+2. **Day 2:** Make 3 sample pieces of work with R-Bot Ultra (using your own name or a made-up one, labeled "sample"). Don't present them as real client work.
+3. **Days 3-5:** Tell people you know, local shops, and Facebook groups directly (following each group's rules). Write to each person individually — don't blast the same message to a lot of strangers, that's spam.
+4. **Day 6:** Deliver the work, ask the client to read it over. Read the AI's writing yourself first and fix it (remove any wrong or made-up information).
+5. **Day 7:** Take payment via bKash/Nagad (after showing the work, or half upfront). Ask for a short review, but never show anything other than a real one.
 
-## নিয়ম (এগুলো ভাঙলে আয় থামবে)
-- ক্লায়েন্টের তথ্য বানাবেন না, যেমন সিভিতে ভুয়া চাকরি বা ডিগ্রি।
-- AI ব্যবহার করছেন, সেটা ক্লায়েন্ট জিজ্ঞেস করলে লুকাবেন না।
-- কোনো ফলাফলের প্রতিশ্রুতি দেবেন না (চাকরি পাবেন, বিক্রি বাড়বে)।
-- আগাম টাকা চাওয়ার আগে নিজের পরিচয় ও নমুনা দেখান।
+## Rules (break these and the income stops)
+- Don't fabricate client details — e.g. a fake job or degree on a CV.
+- If a client asks whether you're using AI, don't hide it.
+- Don't promise any outcome (getting the job, boosting sales).
+- Show your identity and samples before asking for money upfront.
 
-## R-Bot Ultra-তে কীভাবে চালাবেন
-1. "বট" ট্যাবে একটা বট বানান: নাম `সেবা`, কাজ: "তুমি বাংলাদেশের ছোট ক্লায়েন্টের জন্য সিভি, পণ্যের বর্ণনা ও অনুবাদ লেখো। কখনো তথ্য বানাবে না।"
-2. তার সাথে চ্যাটে ক্লায়েন্টের আসল তথ্য দিয়ে বলুন, "সিভি লেখো"।
-3. যা এলো, নিজে পড়ে ঠিক করে ক্লায়েন্টকে দিন।
+## How to run this in R-Bot Ultra
+1. In the "Bots" tab, create a bot: name `Service`, job: "You write CVs, product descriptions and translations for small clients in Bangladesh. Never make up information."
+2. Chat with it giving the client's real details and say "write a CV".
+3. Read what comes out, fix it yourself, then give it to the client.
 
-## ফেসবুক অটোমেশন (Robium) কোথায় আসে
-আয় হওয়ার আগে ওটা চালানোর দরকার নেই। প্রথম আয় এলে, নিজের তৈরি বা অনুমতি-পাওয়া ভিডিও দিয়ে একটা পেজ ধীরে বাড়ান।
+## Where Facebook automation (Robium) fits in
+You don't need to run that before earning anything. Once the first income comes in, slowly grow a page using your own or properly licensed video content.

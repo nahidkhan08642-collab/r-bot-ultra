@@ -61,9 +61,11 @@ def _builtin():
             continue
         keyless = e.get("auth") == "none" or bool(e.get("key_optional"))
         models = [m["name"] for m in e.get("models", []) if m.get("enabled", True)]
+        # Known-good free endpoints get tried first so zero-key installs work well.
+        keyless_boost = {"pollinations": 20, "llm7": 25, "kilo": 30, "ovh": 35, "opencode": 40}
+        priority = keyless_boost.get(e["id"], 80 + i) if keyless else 10 + i
         items.append(Provider(e["id"], e["base_url"].rstrip("/"), e.get("key_env", ""),
-                              keyless=keyless, models=models,
-                              priority=150 + i if keyless else 10 + i))
+                              keyless=keyless, models=models, priority=priority))
     items += [  # not in that catalog (or needs the OpenAI-compatible endpoint)
         Provider("gemini", "https://generativelanguage.googleapis.com/v1beta/openai",
                  "GEMINI_API_KEY", models=["gemini-2.5-flash"], priority=5),
