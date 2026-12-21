@@ -150,6 +150,7 @@ class RealServerTests(unittest.TestCase):
         self.assertEqual(code, 200)
         self.assertGreaterEqual(out["uptime_seconds"], 0)
         self.assertIn("conversations", out["counts"])
+        self.assertIn("telegram", out["channels"])  # booleans only, never a token
         self.assertEqual(self.call("GET", "/api/status", token=False)[0], 401)
 
     def test_approval_endpoints_exist(self):

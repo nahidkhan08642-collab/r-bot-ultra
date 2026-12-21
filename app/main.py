@@ -267,7 +267,11 @@ def status(_: str = Depends(require_auth)):
             "memory_percent": _mem_percent(),
             "providers_enabled": sum(p.enabled() for p in router.providers.values()),
             "providers_total": len(router.providers),
-            "counts": {t: count(t) for t in ("conversations", "bots", "pages", "schedules", "workflows", "memories")}}
+            "counts": {t: count(t) for t in ("conversations", "bots", "pages", "schedules", "workflows", "memories")},
+            # booleans only (never tokens): which channels have credentials configured
+            "channels": {"telegram": bool(settings.telegram_token), "discord": bool(settings.discord_token),
+                         "facebook": bool(settings.fb_pages), "youtube": bool(settings.yt_api_key),
+                         "mcp": bool(settings.mcp_servers)}}
 
 
 class BotBody(BaseModel):

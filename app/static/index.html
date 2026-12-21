@@ -319,6 +319,70 @@ details pre { white-space: pre-wrap; word-break: break-word; margin: 4px 0; }
 .link:hover { color: var(--accent2); }
 .chips { display: flex; gap: 6px; flex-wrap: wrap; }
 
+#navSearch { display: none; margin: 0 10px 8px; width: calc(100% - 20px); }
+.navBtn { display: flex; align-items: center; gap: 10px; }
+.navBtn .ic { width: 18px; text-align: center; flex: none; }
+#navUser {
+  margin-top: auto;
+  display: none;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--line);
+}
+#navUser .av { width: 30px; height: 30px; font-size: 12px; border-radius: 9px; }
+#navUser small { display: block; color: var(--muted); font-size: 11px; }
+
+.hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+  padding: 18px 10px 24px;
+}
+.mascot {
+  width: 64px; height: 64px;
+  border-radius: 20px;
+  background: linear-gradient(160deg, rgba(43,127,255,.28), rgba(34,211,238,.1));
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 0 30px rgba(59,158,255,.35);
+  display: flex; align-items: center; justify-content: center;
+  animation: bob 3.2s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) { .mascot { animation: none; } }
+@keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+.hero h2 { margin: 6px 0 0; font-size: 1.3rem; }
+.hero .muted { max-width: 42ch; }
+.suggest { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 14px; }
+.suggest button {
+  background: rgba(59,158,255,.08);
+  border: 1px solid var(--line);
+  color: var(--text);
+  box-shadow: none;
+  font-size: 12.5px;
+}
+.suggest button:hover { background: rgba(59,158,255,.18); }
+
+.integ { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.integ a {
+  width: 34px; height: 34px;
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  border: 1px solid var(--line);
+  text-decoration: none;
+  font-size: 15px;
+  position: relative;
+  color: var(--text);
+}
+.integ a.on { border-color: rgba(52,211,153,.5); box-shadow: 0 0 10px rgba(52,211,153,.25); }
+.integ a i {
+  position: absolute; right: -2px; bottom: -2px;
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--muted); border: 2px solid var(--panel-solid);
+}
+.integ a.on i { background: var(--ok); }
+
 #crew { display: none; }
 .av {
   width: 36px; height: 36px;
@@ -375,6 +439,9 @@ details pre { white-space: pre-wrap; word-break: break-word; margin: 4px 0; }
     -webkit-backdrop-filter: blur(16px);
   }
   nav button { text-align: left; width: 100%; border: 0; border-radius: 10px; }
+  nav { height: 100%; }
+  #navSearch { display: block; }
+  #navUser { display: flex; }
   main { max-width: none; width: 100%; padding: 16px 18px 28px; }
   #crew {
     display: block;
@@ -474,7 +541,7 @@ window.NEXUS_API_BASE = window.NEXUS_API_BASE || "";
       <div id="botList"></div>
     </section>
 
-    <section id="tab-dash" class="hidden"><div id="dashBox" class="dash"></div></section>
+    <section id="tab-dash" class="hidden"><div id="dashHero"></div><div id="dashBox" class="dash"></div></section>
 
     <section id="tab-status" class="hidden">
       <div id="statusBox" class="card"></div>
@@ -521,6 +588,7 @@ window.NEXUS_API_BASE = window.NEXUS_API_BASE || "";
 <script>
 const API = window.NEXUS_API_BASE;
 let token = localStorage.getItem("nexus_token") || "";
+let username = localStorage.getItem("nexus_user") || "";
 let convId = null;
 const $ = (s) => document.querySelector(s);
 
@@ -558,6 +626,7 @@ $("#login").addEventListener("submit", async (e) => {
   try {
     const r = await post("/api/login", { username: $("#u").value, password: $("#p").value });
     token = r.token; localStorage.setItem("nexus_token", token);
+    username = $("#u").value; localStorage.setItem("nexus_user", username);
     start();
   } catch (err) { $("#loginErr").textContent = err.message; }
 });
@@ -568,10 +637,10 @@ function logout() {
 $("#logout").onclick = logout;
 
 // ---- tabs ----
-const TABS = [["dash", "Dashboard"], ["chat", "Chat"], ["bots", "Bots"], ["pages", "Pages"], ["status", "Server"], ["models", "Models"], ["skills", "Skills & memory"], ["workflows", "Workflows"], ["approvals", "Approvals"]];
+const TABS = [["dash", "🏠", "Dashboard"], ["chat", "💬", "Chat"], ["bots", "🤖", "Bots"], ["pages", "📄", "Pages"], ["status", "🖥️", "Server"], ["models", "🧠", "Models"], ["skills", "🧩", "Skills & memory"], ["workflows", "🔀", "Workflows"], ["approvals", "✅", "Approvals"]];
 function showTab(name) {
   for (const [id] of TABS) $("#tab-" + id).classList.toggle("hidden", id !== name);
-  [...$("#tabs").children].forEach((b, i) => b.classList.toggle("on", TABS[i][0] === name));
+  [...$("#tabs").querySelectorAll(".navBtn")].forEach((b, i) => b.classList.toggle("on", TABS[i][0] === name));
   if (name === "dash") loadDash();
   if (name === "bots") loadBots();
   if (name === "pages") loadPages();
@@ -581,9 +650,19 @@ function showTab(name) {
   if (name === "workflows") loadWorkflows();
   if (name === "approvals") loadApprovals();
 }
+function filterNav(e) {
+  const q = e.target.value.trim().toLowerCase();
+  [...$("#tabs").querySelectorAll(".navBtn")].forEach((b) => b.classList.toggle("hidden", q && !b.textContent.toLowerCase().includes(q)));
+}
 function start() {
   $("#login").classList.add("hidden"); $("#app").classList.remove("hidden");
-  $("#tabs").replaceChildren(...TABS.map(([id, label]) => h("button", { onclick: () => showTab(id) }, label)));
+  const hue = (n) => [...n].reduce((a, c) => a + c.charCodeAt(0) * 7, 0) % 360;
+  const initial = (username || "U")[0].toUpperCase();
+  $("#tabs").replaceChildren(
+    h("input", { id: "navSearch", placeholder: "Search...", oninput: filterNav }),
+    ...TABS.map(([id, icon, label]) => h("button", { class: "navBtn", onclick: () => showTab(id) }, h("span", { class: "ic" }, icon), label)),
+    h("div", { id: "navUser" }, h("span", { class: "av", style: "background:hsl(" + hue(username || "User") + " 60% 45%)" }, initial),
+      h("span", {}, h("b", {}, username || "User"), h("small", {}, "Logged in"))));
   showTab("dash"); loadConvs(); loadModelSelect(); loadBots();
 }
 
@@ -708,16 +787,20 @@ $("#input").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctr
 
 
 // ---- bots & pages ----
+const CHANNEL_ICONS = { telegram: "✈️", discord: "🎮", facebook: "📘", youtube: "▶️", mcp: "🔌" };
 async function loadBots() {
-  const bots = await api("/api/bots");
+  const [bots, st] = await Promise.all([api("/api/bots"), api("/api/status").catch(() => null)]);
   const cur = $("#botSel").value;
   $("#botSel").replaceChildren(h("option", { value: "" }, "R-Bot Ultra (general)"), ...bots.map((b) => h("option", { value: b.id }, "🤖 " + b.name)));
   $("#botSel").value = cur;
   const hue = (n) => [...n].reduce((a, c) => a + c.charCodeAt(0) * 7, 0) % 360;
   const item = (id, name, sub) => h("div", { class: "crewItem" + (String($("#botSel").value) === String(id) ? " on" : ""), onclick: () => { $("#botSel").value = id; loadBots(); } },
     h("span", { class: "av", style: "background:hsl(" + hue(name) + " 60% 45%)" }, name[0].toUpperCase()), h("span", {}, h("b", {}, name), h("small", {}, sub)));
+  const integ = st && st.channels ? h("div", {}, h("h4", {}, "Integrations"), h("div", { class: "integ" },
+    ...Object.entries(st.channels).map(([k, on]) => h("a", { href: "#", class: on ? "on" : "", onclick: (e) => e.preventDefault(), title: k + (on ? " (configured)" : " (not configured)") },
+      CHANNEL_ICONS[k] || "🔗", h("i", {}))))) : "";
   $("#crew").replaceChildren(h("h4", {}, "Crew (" + (bots.length + 1) + ")"), item("", "R-Bot Ultra", "General assistant"),
-    ...bots.map((b) => item(b.id, b.name, b.role || "")));
+    ...bots.map((b) => item(b.id, b.name, b.role || "")), integ);
   $("#botList").replaceChildren(...bots.map((b) => h("div", { class: "card" }, h("b", {}, b.name), " ",
     h("span", { class: "muted" }, b.model), h("div", {}, b.role),
     h("button", { class: "ghost", onclick: () => { convId = null; $("#msgs").replaceChildren(); $("#convSel").value = ""; $("#botSel").value = b.id; showTab("chat"); } }, "Chat with it"), " ",
@@ -729,7 +812,26 @@ $("#botAdd").onclick = async () => {
     $("#botName").value = ""; $("#botRole").value = ""; loadBots();
   } catch (e) { alert(e.message); }
 };
+const MASCOT_SVG = '<svg viewBox="0 0 64 64" width="34" height="34" aria-hidden="true">' +
+  '<rect x="14" y="16" width="36" height="30" rx="12" fill="none" stroke="currentColor" stroke-width="3"/>' +
+  '<circle cx="26" cy="31" r="4" fill="currentColor"/><circle cx="42" cy="31" r="4" fill="currentColor"/>' +
+  '<path d="M24 39 Q32 45 40 39" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>' +
+  '<line x1="32" y1="16" x2="32" y2="8" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>' +
+  '<circle cx="32" cy="6" r="3" fill="currentColor"/></svg>';
+function dashHero() {
+  const chip = (label, fn) => h("button", { onclick: fn }, label);
+  $("#dashHero").replaceChildren(h("div", { class: "hero" },
+    h("div", { class: "mascot", style: "color:var(--accent2)" }, (() => { const d = document.createElement("div"); d.innerHTML = MASCOT_SVG; return d.firstChild; })()),
+    h("h2", {}, "Hello, " + (username || "there") + "! 👋"),
+    h("div", { class: "muted" }, "How can I help you today?"),
+    h("div", { class: "suggest" },
+      chip("📝 Summarize an article", () => { showTab("chat"); $("#input").value = "Summarize this article: "; $("#input").focus(); }),
+      chip("📣 Draft a social post", () => { showTab("chat"); $("#input").value = "Draft a social media post about: "; $("#input").focus(); }),
+      chip("🧠 Check my providers", () => showTab("models")),
+      chip("🔀 Build a workflow", () => showTab("workflows")))));
+}
 async function loadDash() {
+  dashHero();
   const [st, bots, convs, sk] = await Promise.all([api("/api/status"), api("/api/bots"), api("/api/conversations"), api("/api/skills")]);
   const panel = (title, ...kids) => h("div", { class: "gp" }, h("h4", {}, title), ...kids);
   const meter = (label, pct) => h("div", { class: "meter" }, h("span", {}, label + " " + (pct == null ? "N/A" : pct + "%")), h("i", {}, h("b", { style: "width:" + (pct || 0) + "%" })));
