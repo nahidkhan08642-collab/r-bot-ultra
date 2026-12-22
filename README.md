@@ -103,10 +103,10 @@ The AI agent can now use these tools: `fb_post` (text/link/image/video posts), `
 
 ```bash
 pip install -r requirements.txt
-cp .env.example .env        # then edit .env
-set -a; . ./.env; set +a
-uvicorn app.main:app --port 8000
+# No .env, admin password, or API key is required for private local mode.
+AUTH_MODE=local uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
+Local mode rejects non-loopback clients even if the process is accidentally bound to a network interface. For LAN/public access, use `AUTH_MODE=required` with a strong `SECRET_KEY` and `ADMIN_PASSWORD`.
 
 Tests (only needs Python): `python -m unittest discover -s tests -v`
 
@@ -114,8 +114,8 @@ Tests (only needs Python): `python -m unittest discover -s tests -v`
 
 1. Push this folder to a **private** GitHub repo.
 2. Render → New → Blueprint → pick the repo (it reads `render.yaml` on its own).
-3. In Environment, set `ADMIN_PASSWORD` and **at least one** free provider key.
-4. Once deployed, open the URL and log in as `admin` with your password.
+3. Keep `AUTH_MODE=required` (set by the Blueprint), then set `ADMIN_PASSWORD` and **at least one** free provider key.
+4. Once deployed, open the URL and log in as `admin` with your chosen password.
 5. In the "Models" tab, hit **Refresh providers**, then sync the catalog.
 
 ## 3. Not just Render — two more free options
@@ -130,9 +130,18 @@ Tests (only needs Python): `python -m unittest discover -s tests -v`
 
 Honestly: HF Spaces also sleeps when idle on the free tier (same as Render), but its small free "Storage Bucket" survives a restart — only the Space's default disk (like Render's) gets wiped on restart. The free quota should be enough for this bot's small SQLite database, with no extra cost — but Hugging Face doesn't clearly state how many GB that is, so check it yourself once.
 
+## Use your own local AI model (Ollama)
+
+1. Install Ollama on the same computer that runs R-Bot Ultra.
+2. Run `ollama pull llama3.2:3b`.
+3. Set `OLLAMA_BASE_URL=http://127.0.0.1:11434/v1` and `OLLAMA_MODELS=llama3.2:3b`.
+4. Start R-Bot Ultra in `AUTH_MODE=local` and open `http://127.0.0.1:8000`.
+
+The `ollama-local` provider is tried first and needs no API key. If it is unavailable, the router can fall back to other enabled providers. A cloud deployment's `127.0.0.1` points to the cloud container, **not** your home PC; for private remote access, use a secure tunnel/VPN rather than exposing Ollama directly to the internet.
+
 ## Running without keys (default)
 
-Works with no key at all. Keyless providers: **OVHcloud AI Endpoints** (per OVH's docs, there's an anonymous tier), **Pollinations**, and **LLM7**, **Kilo** (these two are reported keyless by a third party; I haven't verified it myself). On startup, the app asks every provider which models are available, and `auto` routing uses those.
+Works with no key at all. Local no-login mode is limited to localhost; for remote access, configure required authentication. Keyless providers: **OVHcloud AI Endpoints** (per OVH's docs, there's an anonymous tier), **Pollinations**, and **LLM7**, **Kilo** (these two are reported keyless by a third party; I haven't verified it myself). On startup, the app asks every provider which models are available, and `auto` routing uses those.
 
 ## For higher limits (optional, free keys)
 
@@ -161,11 +170,11 @@ Groq (console.groq.com), Google AI Studio (aistudio.google.com), OpenRouter (ope
 
 ## On reusing other projects' code
 
-Code from the 16 repos reviewed was not, and will not be, merged in verbatim (licensing and dependency risk). The patterns were rewritten in our own words: Hermes' skill-and-memory loop, Goose/Cline's tool-and-approval model, OpenHands' separation of the runtime, LibreChat's chat-UI ideas.
+The supplied repositories were reviewed as design references; their code is not merged wholesale (licensing, dependency and security risks). The patterns were rewritten in our own words: Hermes' skill-and-memory loop, Goose/Cline's tool-and-approval model, OpenHands' separation of the runtime, LibreChat's chat-UI ideas.
 
 ## Next steps
 
-1. A Supabase/Postgres storage adapter.
+1. A durable cloud-storage adapter with provider quotas and encryption.
 2. Streaming + multi-agent (planner/worker).
 3. MCP tool connectors.
 4. A browser agent (as a separate service, since Render's free tier is short on RAM).

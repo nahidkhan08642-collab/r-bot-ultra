@@ -11,6 +11,7 @@ import unittest
 import urllib.error
 import urllib.request
 from pathlib import Path
+from starlette.requests import Request
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 try:
@@ -24,7 +25,7 @@ except ImportError:
 class RealServerTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        os.environ.update(SECRET_KEY="k" * 24, ADMIN_PASSWORD="password123",
+        os.environ.update(AUTH_MODE="required", SECRET_KEY="k" * 24, ADMIN_PASSWORD="password123",
                           DATA_DIR=tempfile.mkdtemp(), SKILLS_DIR=str(Path(__file__).resolve().parent.parent / "skills"))
         from app import main
         cls.main = main
@@ -152,6 +153,38 @@ class RealServerTests(unittest.TestCase):
         self.assertIn("conversations", out["counts"])
         self.assertIn("telegram", out["channels"])  # booleans only, never a token
         self.assertEqual(self.call("GET", "/api/status", token=False)[0], 401)
+
+    def test_local_mode_without_password(self):
+        old_mode = self.main.settings.auth_mode
+        try:
+            self.main.settings.auth_mode = "local"
+            self.assertEqual(self.call("GET", "/api/config", token=False)[1]["auth_mode"], "local")
+            self.assertEqual(self.call("GET", "/api/providers", token=False)[0], 200)
+            self.assertEqual(self.call("GET", "/api/status", token=False)[0], 200)
+            self.assertEqual(self.call("POST", "/api/login", {"username": "x", "password": "x"}, token=False)[0], 404)
+            remote_scope = {
+                "type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1",
+                "method": "GET", "scheme": "http", "path": "/api/providers",
+                "raw_path": b"/api/providers", "query_string": b"",
+                "headers": [(b"host", b"192.168.1.10:8000")],
+                "client": ("192.168.1.20", 12345), "server": ("192.168.1.10", 8000),
+            }
+            with self.assertRaises(self.main.HTTPException) as err:
+                self.main.require_auth(Request(remote_scope))
+            self.assertEqual(err.exception.status_code, 403)
+        finally:
+            self.main.settings.auth_mode = old_mode
+
+    def test_storage_file_api(self):
+        code, out = self.call("PUT", "/api/storage/file", {"path": "notes/test.txt", "content": "R-Bot Ultra"})
+        self.assertEqual(code, 200)
+        self.assertEqual(self.call("GET", "/api/storage/file?path=notes/test.txt")[1]["content"], "R-Bot Ultra")
+        self.assertEqual(self.call("GET", "/api/storage?path=notes")[1]["items"][0]["name"], "test.txt")
+        self.assertEqual(self.call("GET", "/api/storage/file?path=../../outside.txt")[0], 400)
+        code, out = self.call("POST", "/api/storage/compress", {"path": "notes/test.txt", "algorithm": "gzip"})
+        self.assertEqual(code, 200)
+        self.assertTrue(out["path"].endswith(".gz"))
+        self.assertEqual(self.call("DELETE", "/api/storage/file?path=notes/test.txt")[0], 200)
 
     def test_approval_endpoints_exist(self):
         self.assertEqual(self.call("GET", "/api/approvals")[1], [])

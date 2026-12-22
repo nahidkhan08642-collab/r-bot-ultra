@@ -1,6 +1,7 @@
 """Central settings, read from environment variables."""
 import json
 import os
+import secrets
 from pathlib import Path
 
 
@@ -12,9 +13,11 @@ class Settings:
     def __init__(self):
         base = Path(__file__).resolve().parent.parent
         self.data_dir = Path(_env("DATA_DIR", str(base / "data")))
+        self.storage_dir = Path(_env("STORAGE_DIR", str(self.data_dir / "files")))
         self.skills_dir = Path(_env("SKILLS_DIR", str(base / "skills")))
         self.static_dir = Path(__file__).resolve().parent / "static"
-        self.secret_key = _env("SECRET_KEY")
+        self.auth_mode = _env("AUTH_MODE", "local").lower()  # local = no-login, for localhost only; required = protected deployment
+        self.secret_key = _env("SECRET_KEY") or secrets.token_urlsafe(32)
         self.admin_user = _env("ADMIN_USER", "admin")
         self.admin_password = _env("ADMIN_PASSWORD")
         self.token_ttl = int(_env("TOKEN_TTL_SECONDS", str(7 * 86400)))
@@ -49,8 +52,11 @@ class Settings:
 
     def problems(self):
         out = []
-        if len(self.secret_key) < 16:
-            out.append("SECRET_KEY must be set (at least 16 characters)")
-        if len(self.admin_password) < 8:
-            out.append("ADMIN_PASSWORD must be set (at least 8 characters)")
+        if self.auth_mode not in ("local", "required"):
+            out.append("AUTH_MODE must be 'local' or 'required'")
+        if self.auth_mode == "required":
+            if len(self.secret_key) < 16:
+                out.append("SECRET_KEY must be set (at least 16 characters)")
+            if len(self.admin_password) < 8:
+                out.append("ADMIN_PASSWORD must be set (at least 8 characters)")
         return out

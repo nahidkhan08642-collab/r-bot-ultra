@@ -6,6 +6,8 @@ services:
     healthCheckPath: /health
     autoDeploy: true
     envVars:
+      - key: AUTH_MODE
+        value: required
       - key: SECRET_KEY
         generateValue: true
       - key: ADMIN_PASSWORD

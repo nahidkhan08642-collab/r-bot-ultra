@@ -29,19 +29,33 @@ class Browser:
             route.abort()
 
     def _worker(self):
-        from playwright.sync_api import sync_playwright
-        with sync_playwright() as pw:
-            args = ["--no-sandbox"] if os.geteuid() == 0 else []
+        # Startup failures must be returned to callers. Previously an import/Chromium
+        # launch error killed this thread before it could signal `done`, leaving every
+        # browser request blocked until its 60-second timeout.
+        startup_error = None
+        page = None
+        manager = None
+        try:
+            from playwright.sync_api import sync_playwright
+            manager = sync_playwright()
+            pw = manager.start()
+            args = ["--no-sandbox"] if hasattr(os, "geteuid") and os.geteuid() == 0 else []
             ctx = pw.chromium.launch(args=args).new_context()
             if not self.allow_private:
                 ctx.route("**/*", self._guard)
             page = ctx.new_page()
-            while True:
-                fn, box, done = self._q.get()
-                try:
-                    box.append((True, fn(page)))
-                except Exception as e:
-                    box.append((False, e))
+        except Exception as exc:
+            startup_error = exc
+
+        while True:
+            fn, box, done = self._q.get()
+            try:
+                if startup_error is not None:
+                    raise startup_error
+                box.append((True, fn(page)))
+            except Exception as e:
+                box.append((False, e))
+            finally:
                 done.set()
 
     def _do(self, fn):

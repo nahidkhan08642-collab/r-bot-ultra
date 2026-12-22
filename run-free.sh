@@ -1,5 +1,5 @@
 #!/bin/sh
-# Run R-Bot Ultra with zero API keys (free mode) and zero required setup.
+# Start a private, password-free local instance. It is intentionally loopback-only.
 set -e
 cd "$(dirname "$0")"
 
@@ -12,14 +12,24 @@ else
 fi
 
 if [ ! -f .env ]; then
-  RAND_KEY=$(python3 -c "import secrets;print(secrets.token_urlsafe(24))")
-  RAND_PW=$(python3 -c "import secrets;print(secrets.token_urlsafe(9))")
-  printf 'SECRET_KEY=%s\nADMIN_USER=admin\nADMIN_PASSWORD=%s\nALLOW_CODE_EXEC=0\nALLOW_BROWSER=0\n' "$RAND_KEY" "$RAND_PW" > .env
-  echo "First run: generated a random admin password, saved to .env (change it there anytime)."
+  cat > .env <<'EOF'
+AUTH_MODE=local
+ALLOW_CODE_EXEC=0
+ALLOW_BROWSER=0
+EOF
+  echo "Created private local configuration (.env); no admin password is required."
 fi
 set -a; . ./.env; set +a
+AUTH_MODE="${AUTH_MODE:-local}"
+if [ "$AUTH_MODE" = "local" ]; then
+  HOST=127.0.0.1
+else
+  HOST="${HOST:-0.0.0.0}"
+fi
 
-echo "Login: user=${ADMIN_USER:-admin}  password=$ADMIN_PASSWORD"
-echo "Open:  http://127.0.0.1:7860"
-echo "Tip:   Models tab -> Provider check (no API key needed)"
-exec uvicorn app.main:app --host 0.0.0.0 --port "${PORT:-7860}"
+echo "Auth mode: $AUTH_MODE"
+echo "Open: http://127.0.0.1:${PORT:-7860}"
+if [ "$AUTH_MODE" = "local" ]; then
+  echo "Private local mode: other devices cannot connect. Use AUTH_MODE=required for LAN/public access."
+fi
+exec uvicorn app.main:app --host "$HOST" --port "${PORT:-7860}"

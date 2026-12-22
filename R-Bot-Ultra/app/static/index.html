@@ -1,0 +1,663 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>R-Bot Ultra</title>
+<style>
+:root{color-scheme:dark;--bg:#050914;--panel:#0b1426;--line:#18365b;--text:#e7f2ff;--muted:#8298b7;--accent:#168cff;--ok:#39e6b0;--warn:#ffd166;--bad:#ff657a}
+
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% -15%,#123b70 0%,#071327 34%,#050914 72%);background-attachment:fixed;color:var(--text);font:15px/1.5 system-ui,-apple-system,"Noto Sans Bengali",sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer}
+button.ghost{background:transparent;border:1px solid var(--line);color:var(--text)}
+button.bad{background:var(--bad)}
+button:disabled{opacity:.5}
+input,select,textarea{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
+.hidden{display:none!important}
+#login{max-width:360px;margin:15vh auto;padding:20px;display:grid;gap:10px}
+header{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid #1b4774;background:#081326eF;backdrop-filter:blur(16px);position:sticky;top:0;z-index:2;box-shadow:0 8px 32px #0005}
+header b{margin-right:auto}
+nav{display:flex;gap:6px;overflow-x:auto;padding:10px 12px;border-bottom:1px solid var(--line);background:#081326cc}
+nav button{background:transparent;color:var(--muted);border:1px solid var(--line);white-space:nowrap}
+nav button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+main{max-width:1440px;margin:0 auto;padding:16px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.card{background:linear-gradient(145deg,#0d1b31ee,#091326ee);border:1px solid #1b4774;border-radius:14px;padding:12px 14px;margin-bottom:10px;box-shadow:0 8px 28px #00152c66}
+.msg{padding:8px 12px;border-radius:12px;margin:6px 0;white-space:pre-wrap;word-break:break-word;max-width:92%}
+.msg.user{background:var(--accent);color:#fff;margin-left:auto}
+.msg.assistant{background:var(--panel);border:1px solid var(--line)}
+details{font-size:13px;color:var(--muted);margin:4px 0}
+details pre{white-space:pre-wrap;word-break:break-word;margin:4px 0}
+.muted{color:var(--muted);font-size:13px}
+.badge{font-size:12px;padding:1px 8px;border-radius:99px;border:1px solid var(--line)}
+.badge.runnable{color:var(--ok);border-color:var(--ok)}
+.err{color:var(--bad)}
+#msgs{min-height:45vh}
+#wfCanvas{height:420px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel);touch-action:none}
+#wfInner{position:relative;width:1400px;height:900px}
+#wfSvg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#wfSvg line{pointer-events:stroke;cursor:pointer;stroke:var(--muted);stroke-width:2}
+#wfSvg text{fill:var(--muted);font-size:11px}
+.wfn{position:absolute;width:130px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);cursor:grab;user-select:none;font-size:13px}
+.wfn small{display:block;color:var(--muted);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.wfn.sel{border-color:var(--accent)}.wfn.src{outline:2px solid var(--warn)}
+.dash{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.gp{background:linear-gradient(145deg,#0d2342,#081326);border:1px solid #1765a8;border-radius:16px;padding:14px;box-shadow:0 0 22px #087cff25,inset 0 0 16px #19bfff12}
+.gp h4{margin:0 0 8px;color:#7fb2ff;letter-spacing:.06em}
+.meter{margin:8px 0;font-size:13px}.meter i{display:block;height:6px;border-radius:4px;background:#16223d;margin-top:3px}
+.meter b{display:block;height:6px;border-radius:4px;background:linear-gradient(90deg,#1f6bff,#33d6ff);box-shadow:0 0 8px #33d6ff}
+.link{cursor:pointer}.chips{display:flex;gap:6px;flex-wrap:wrap}
+
+/* messenger look: sidebar | chat | crew */
+.msg{border-radius:14px}.msg .who{display:block;font-size:12px;color:var(--accent);margin-bottom:2px}
+.msg.user .who{color:#dbe6ff}.at{color:var(--accent)}
+#crew{display:none}
+.av{width:34px;height:34px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;font-weight:700;color:#fff;flex:none}
+.crewItem{display:flex;gap:10px;align-items:center;padding:6px;border-radius:10px;cursor:pointer}
+.crewItem:hover,.crewItem.on{background:var(--bg)}
+.crewItem small{display:block;color:var(--muted);max-width:150px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+@media (min-width:900px){
+ #app{display:grid;grid-template-columns:190px minmax(0,1fr) 240px;grid-template-rows:auto 1fr;min-height:100vh}
+ #app header{grid-column:1/4}
+ nav{flex-direction:column;border-bottom:0;border-right:1px solid var(--line);overflow:visible;padding:12px;background:var(--panel)}
+ nav button{text-align:left;border:0;border-radius:10px}
+ main{max-width:none;width:100%}
+ #crew{display:block;border-left:1px solid var(--line);padding:14px;background:#081326cc}
+ #crew h4{margin:0 0 8px;color:var(--muted);font-weight:500}
+}
+#composer{position:sticky;bottom:0;background:var(--bg);padding-top:8px}
+</style>
+</head>
+<body>
+<script>
+// If the UI is hosted separately (e.g. Cloudflare Pages), set this to the backend URL.
+window.NEXUS_API_BASE = window.NEXUS_API_BASE || "";
+</script>
+
+<form id="login" class="card">
+  <h2 style="margin:0">R-Bot Ultra</h2>
+  <input id="u" placeholder="ইউজারনেম" aria-label="ইউজারনেম" autocomplete="username" value="admin">
+  <input id="p" type="password" placeholder="পাসওয়ার্ড" aria-label="পাসওয়ার্ড" autocomplete="current-password">
+  <button type="submit">লগইন</button>
+  <div id="loginErr" class="err"></div>
+</form>
+
+<div id="app" class="hidden">
+  <header><b>R-Bot Ultra</b><button class="ghost" id="logout">লগআউট</button></header>
+  <nav id="tabs"></nav>
+  <main>
+    <section id="tab-chat">
+      <div class="row">
+        <select id="convSel" aria-label="চ্যাট বাছুন" style="flex:2"></select>
+        <button class="ghost" id="newConv">নতুন</button>
+        <button class="ghost bad" id="delConv">মুছুন</button>
+      </div>
+      <div class="row">
+        <input id="modelSel" list="modelOpts" value="auto" aria-label="মডেল (auto, মডেলের নাম, provider:model বা hf:org/model)" style="flex:2"><datalist id="modelOpts"></datalist>
+        <label class="muted"><input type="checkbox" id="useTools" checked style="width:auto"> টুল</label>
+        <select id="botSel" aria-label="বট বাছুন" style="flex:1"></select>
+        <label class="muted"><input type="checkbox" id="groupMode" style="width:auto"> গ্রুপ চ্যাট</label>
+        <label class="muted"><input type="checkbox" id="teamMode" style="width:auto"> টিম মোড</label>
+        <label class="muted" id="speakWrap"><input type="checkbox" id="speakOn" style="width:auto"> উত্তর পড়ে শোনাও</label>
+      </div>
+      <div id="msgs"></div>
+      <div id="chatStatus" class="muted"></div>
+      <div id="chatErr" class="err"></div>
+      <div id="composer" class="row">
+        <textarea id="input" rows="2" placeholder="মেসেজ লিখুন..." aria-label="মেসেজ লিখুন..." style="flex:1"></textarea>
+        <button class="ghost" id="mic" aria-label="ভয়েস কমান্ড">🎤</button>
+        <button id="send">পাঠান</button>
+      </div>
+    </section>
+
+    <section id="tab-models" class="hidden">
+      <div id="provBox"></div>
+      <div class="row">
+        <button id="checkProv">প্রোভাইডার পরীক্ষা</button>
+        <button id="syncProviders">প্রোভাইডার রিফ্রেশ</button>
+        <button id="syncOR" class="ghost">OpenRouter ক্যাটালগ</button>
+        <button id="syncHF" class="ghost">Hugging Face ক্যাটালগ (১০,০০০)</button>
+      </div>
+      <div id="syncStatus" class="muted"></div>
+      <div class="row">
+        <input id="q" placeholder="মডেল খুঁজুন..." aria-label="মডেল খুঁজুন..." style="flex:2">
+        <select id="stFilter" aria-label="স্ট্যাটাস ফিল্টার" style="flex:1"><option value="">সব</option><option value="runnable">runnable</option><option value="catalog_only">catalog_only</option></select>
+      </div>
+      <div id="modelStats" class="muted"></div>
+      <div id="modelList"></div>
+    </section>
+
+    <section id="tab-bots" class="hidden">
+      <div class="card">
+        <div class="row"><input id="botName" placeholder="বটের নাম (যেমন Atlas)" aria-label="বটের নাম" style="flex:1" maxlength="40">
+          <input id="botModel" value="auto" aria-label="বটের মডেল" style="flex:1"></div>
+        <textarea id="botRole" rows="2" placeholder="বটের কাজ/ব্যক্তিত্ব (যেমন: তুমি সেলস এজেন্ট, ইনবাউন্ড লিড যাচাই করো)" aria-label="বটের কাজ"></textarea>
+        <button id="botAdd">বট বানান</button> <span class="muted">গ্রুপ চ্যাটে প্রথম ৪টা বট কথা বলে।</span>
+      </div>
+      <div id="botList"></div>
+    </section>
+
+    <section id="tab-dash" class="hidden"><div id="dashBox" class="dash"></div></section>
+
+    <section id="tab-status" class="hidden">
+      <div id="statusBox" class="card"></div>
+      <div class="muted">এটা ক্লাউড সার্ভারের অবস্থা, তোমার ফোন বা পিসির নয়। ফ্রি সার্ভার ১৫ মিনিট অব্যবহৃত থাকলে ঘুমায় বলে আপটাইম রিসেট হতে পারে।</div>
+    </section>
+
+    <section id="tab-pages" class="hidden">
+      <div id="pageList"></div>
+      <iframe id="pageFrame" sandbox="allow-scripts" title="বটের বানানো পেজ" style="width:100%;height:420px;border:1px solid var(--line,#444);border-radius:8px;background:#fff" class="hidden"></iframe>
+    </section>
+
+    <section id="tab-skills" class="hidden">
+      <h3>স্কিল</h3><div id="skillList"></div>
+      <h3>অনুমোদনের অপেক্ষায় থাকা স্কিল</h3><div id="pendingSkills"></div>
+      <h3>এজেন্টের ফাইল (workspace)</h3><div id="fileList"></div>
+      <h3>নির্ধারিত কাজ (শিডিউলার)</h3>
+      <div class="row"><input id="schPrompt" placeholder="কী কাজ করবে?" aria-label="নির্ধারিত কাজের নির্দেশ" style="flex:3">
+        <input id="schMin" type="number" value="60" min="5" aria-label="কত মিনিট পর পর" style="flex:1"><button id="schAdd">যোগ</button></div>
+      <div id="schList"></div>
+      <h3>মেমরি</h3><div id="memList"></div>
+    </section>
+
+    <section id="tab-workflows" class="hidden">
+      <div class="row">
+        <select id="wfSel" aria-label="ওয়ার্কফ্লো বাছুন" style="flex:2"></select>
+        <input id="wfName" placeholder="ওয়ার্কফ্লোর নাম" aria-label="ওয়ার্কফ্লোর নাম" style="flex:2">
+        <button id="wfSave">সেভ</button><button class="ghost bad" id="wfDel">মুছুন</button>
+      </div>
+      <div class="row" id="wfPalette"></div>
+      <div id="wfCanvas"><div id="wfInner"><svg id="wfSvg"><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs></svg></div></div>
+      <div id="wfEditor" class="card hidden"></div>
+      <div class="row"><input id="wfInput" placeholder="ইনপুট (এটাই {{start}})" aria-label="ওয়ার্কফ্লোর ইনপুট" style="flex:3"><button id="wfRun">চালান</button></div>
+      <div id="wfOut"></div>
+    </section>
+
+    <section id="tab-approvals" class="hidden">
+      <div id="approvalList"></div>
+      <h3>অডিট লগ</h3><div id="auditList" class="muted"></div>
+    </section>
+  </main>
+  <aside id="crew"></aside>
+</div>
+
+<script>
+const API = window.NEXUS_API_BASE;
+let token = localStorage.getItem("nexus_token") || "";
+let convId = null;
+const $ = (s) => document.querySelector(s);
+
+function h(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (k === "class") e.className = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v);
+  }
+  for (const kid of kids.flat()) {
+    if (kid == null) continue;
+    e.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  return e;
+}
+
+async function api(path, opts = {}) {
+  const res = await fetch(API + path, {
+    ...opts,
+    headers: { "Content-Type": "application/json",
+               ...(token ? { Authorization: "Bearer " + token } : {}), ...(opts.headers || {}) },
+  });
+  if (res.status === 401 && path !== "/api/login") { logout(); throw new Error("লগইন প্রয়োজন"); }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : "HTTP " + res.status);
+  return data;
+}
+const post = (path, body) => api(path, { method: "POST", body: JSON.stringify(body || {}) });
+
+// ---- auth ----
+$("#login").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("#loginErr").textContent = "";
+  try {
+    const r = await post("/api/login", { username: $("#u").value, password: $("#p").value });
+    token = r.token; localStorage.setItem("nexus_token", token);
+    start();
+  } catch (err) { $("#loginErr").textContent = err.message; }
+});
+function logout() {
+  token = ""; localStorage.removeItem("nexus_token");
+  $("#app").classList.add("hidden"); $("#login").classList.remove("hidden");
+}
+$("#logout").onclick = logout;
+
+// ---- tabs ----
+const TABS = [["dash", "ড্যাশবোর্ড"], ["chat", "চ্যাট"], ["bots", "বট"], ["pages", "পেজ"], ["status", "সার্ভার"], ["models", "মডেল"], ["skills", "স্কিল ও মেমরি"], ["workflows", "ওয়ার্কফ্লো"], ["approvals", "অনুমোদন"]];
+function showTab(name) {
+  for (const [id] of TABS) $("#tab-" + id).classList.toggle("hidden", id !== name);
+  [...$("#tabs").children].forEach((b, i) => b.classList.toggle("on", TABS[i][0] === name));
+  if (name === "dash") loadDash();
+  if (name === "bots") loadBots();
+  if (name === "pages") loadPages();
+  if (name === "status") loadStatus();
+  if (name === "models") loadModels();
+  if (name === "skills") loadSkills();
+  if (name === "workflows") loadWorkflows();
+  if (name === "approvals") loadApprovals();
+}
+function start() {
+  $("#login").classList.add("hidden"); $("#app").classList.remove("hidden");
+  $("#tabs").replaceChildren(...TABS.map(([id, label]) => h("button", { onclick: () => showTab(id) }, label)));
+  showTab("dash"); loadConvs(); loadModelSelect(); loadBots();
+}
+
+// ---- chat ----
+async function loadConvs() {
+  const list = await api("/api/conversations");
+  const sel = $("#convSel");
+  convBots = Object.fromEntries(list.map((c) => [c.id, c.bot_id]));
+  sel.replaceChildren(h("option", { value: "" }, "— নতুন চ্যাট —"),
+    ...list.map((c) => h("option", { value: c.id }, c.title)));
+  sel.value = convId ?? "";
+}
+let convBots = {};
+$("#convSel").onchange = (e) => {
+  convId = e.target.value ? Number(e.target.value) : null;
+  $("#botSel").value = convId && convBots[convId] ? convBots[convId] : "";
+  renderConv();
+};
+$("#newConv").onclick = () => { convId = null; $("#convSel").value = ""; $("#msgs").replaceChildren(); };
+$("#delConv").onclick = async () => {
+  if (!convId || !confirm("এই চ্যাট মুছবেন?")) return;
+  await api("/api/conversations/" + convId, { method: "DELETE" });
+  convId = null; $("#msgs").replaceChildren(); loadConvs();
+};
+async function loadModelSelect() {
+  try {
+    const r = await api("/api/models?status=runnable&limit=200");
+    $("#modelOpts").replaceChildren(h("option", { value: "auto" }),
+      ...r.items.map((m) => h("option", { value: m.model_id })));
+  } catch (e) { /* ignore */ }
+}
+function renderMsg(m) {
+  if (m.kind === "message") {
+    const g = m.role === "assistant" && /^\[([^\]\n]{1,40})\] /.exec(m.content);
+    return h("div", { class: "msg " + m.role }, h("span", { class: "who" }, m.role === "user" ? "তুমি" : g ? g[1] : "NEXUS"), g ? m.content.slice(g[0].length) : m.content);
+  }
+  if (m.kind === "summary") return h("details", {}, h("summary", {}, "🗜 আগের অংশের সারাংশ (এআই-এর জন্য ছোট করা)"), h("pre", {}, m.content.split("\n").slice(1).join("\n")));
+  if (m.kind === "question") {
+    const q = JSON.parse(m.content);
+    return h("div", { class: "msg assistant" }, "❓ " + q.question,
+      h("div", { class: "row" }, ...q.options.map((o) => h("button", { class: "ghost", onclick: () => { $("#input").value = o; send(); } }, o))));
+  }
+  if (m.kind === "approval") return h("div", { class: "muted" }, "⏳ " + m.content + " (অনুমোদন ট্যাবে দেখুন)");
+  const title = m.kind === "tool_call" ? "🔧 টুল কল" : "📎 টুল রেজাল্ট";
+  return h("details", {}, h("summary", {}, title), h("pre", {}, m.content));
+}
+async function renderConv() {
+  const box = $("#msgs"); box.replaceChildren();
+  if (!convId) return;
+  const msgs = await api("/api/conversations/" + convId + "/messages");
+  box.append(...msgs.map(renderMsg));
+  window.scrollTo(0, document.body.scrollHeight);
+}
+// Streams the answer. If the connection drops, reconnects to the same server-side job and resumes.
+async function streamChat(payload, bubble) {
+  let path = "/api/chat/stream", opts = { method: "POST", body: JSON.stringify(payload) };
+  let seen = 0, jobId = null, final = null;
+  for (let attempt = 0; attempt < 4 && !final; attempt++) {
+    try {
+      const res = await fetch(API + path, { ...opts, headers: { "Content-Type": "application/json", Authorization: "Bearer " + token } });
+      if (!res.ok) { const d = await res.json().catch(() => ({})); throw Object.assign(new Error(d.detail || "HTTP " + res.status), { fatal: true }); }
+      const reader = res.body.getReader(), dec = new TextDecoder();
+      let buf = "";
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let i;
+        while ((i = buf.indexOf("\n\n")) >= 0) {
+          const line = buf.slice(0, i).split("\n").find((l) => l.startsWith("data:"));
+          buf = buf.slice(i + 2);
+          if (!line) continue;
+          const ev = JSON.parse(line.slice(5)); seen++;
+          if (ev.job) jobId = ev.job;
+          if (ev.delta) { bubble.textContent += ev.delta; $("#chatStatus").textContent = ""; }
+          if (ev.status) $("#chatStatus").textContent = "⏳ " + ev.status;
+          if (ev.error) throw Object.assign(new Error(ev.error), { fatal: true });
+          if (ev.done) final = ev;
+        }
+      }
+    } catch (e) { if (e.fatal || !jobId) throw e; }
+    if (!final && jobId) { path = "/api/jobs/" + jobId + "/stream?start=" + seen; opts = { method: "GET" }; }
+  }
+  if (!final) throw new Error("সংযোগ ভেঙে গেছে");
+  return final;
+}
+
+async function send() {
+  const text = $("#input").value.trim();
+  if (!text) return;
+  $("#chatErr").textContent = ""; $("#send").disabled = true;
+  $("#msgs").append(h("div", { class: "msg user" }, text)); $("#input").value = "";
+  const payload = { message: text, conversation_id: convId, model: $("#modelSel").value, use_tools: $("#useTools").checked,
+                    bot_id: $("#botSel").value ? Number($("#botSel").value) : null };
+  try {
+    let spoken = "";
+    if ($("#groupMode").checked) {
+      $("#chatStatus").textContent = "⏳ বটরা একে একে উত্তর দিচ্ছে...";
+      const r = await post("/api/group", payload);
+      convId = r.conversation_id; spoken = r.reply;
+    } else if ($("#teamMode").checked) {
+      const r = await post("/api/team", payload);
+      convId = r.conversation_id; spoken = r.reply;
+    } else {
+      const bubble = h("div", { class: "msg assistant" });
+      $("#msgs").append(bubble);
+      const r = await streamChat(payload, bubble);
+      convId = r.conversation_id; spoken = bubble.textContent;
+    }
+    if (spoken && $("#speakOn").checked) speak(spoken);
+    await loadConvs(); await renderConv();
+  } catch (e) {
+    $("#chatErr").textContent = e.message;
+    $("#input").value = text; // give the text back so it isn't lost
+    await renderConv();
+  }
+  $("#chatStatus").textContent = "";
+  $("#send").disabled = false;
+}
+$("#send").onclick = send;
+$("#input").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) send(); });
+
+
+// ---- bots & pages ----
+async function loadBots() {
+  const bots = await api("/api/bots");
+  const cur = $("#botSel").value;
+  $("#botSel").replaceChildren(h("option", { value: "" }, "NEXUS (সাধারণ)"), ...bots.map((b) => h("option", { value: b.id }, "🤖 " + b.name)));
+  $("#botSel").value = cur;
+  const hue = (n) => [...n].reduce((a, c) => a + c.charCodeAt(0) * 7, 0) % 360;
+  const item = (id, name, sub) => h("div", { class: "crewItem" + (String($("#botSel").value) === String(id) ? " on" : ""), onclick: () => { $("#botSel").value = id; loadBots(); } },
+    h("span", { class: "av", style: "background:hsl(" + hue(name) + " 60% 45%)" }, name[0].toUpperCase()), h("span", {}, h("b", {}, name), h("small", {}, sub)));
+  $("#crew").replaceChildren(h("h4", {}, "ক্রু (" + (bots.length + 1) + ")"), item("", "NEXUS", "সাধারণ সহকারী"),
+    ...bots.map((b) => item(b.id, b.name, b.role || "")));
+  $("#botList").replaceChildren(...bots.map((b) => h("div", { class: "card" }, h("b", {}, b.name), " ",
+    h("span", { class: "muted" }, b.model), h("div", {}, b.role),
+    h("button", { class: "ghost", onclick: () => { convId = null; $("#msgs").replaceChildren(); $("#convSel").value = ""; $("#botSel").value = b.id; showTab("chat"); } }, "এর সাথে চ্যাট"), " ",
+    h("button", { class: "ghost bad", onclick: async () => { await api("/api/bots/" + b.id, { method: "DELETE" }); loadBots(); } }, "মুছুন"))));
+}
+$("#botAdd").onclick = async () => {
+  try {
+    await post("/api/bots", { name: $("#botName").value, role: $("#botRole").value, model: $("#botModel").value || "auto" });
+    $("#botName").value = ""; $("#botRole").value = ""; loadBots();
+  } catch (e) { alert(e.message); }
+};
+async function loadDash() {
+  const [st, bots, convs, sk] = await Promise.all([api("/api/status"), api("/api/bots"), api("/api/conversations"), api("/api/skills")]);
+  const panel = (title, ...kids) => h("div", { class: "gp" }, h("h4", {}, title), ...kids);
+  const meter = (label, pct) => h("div", { class: "meter" }, h("span", {}, label + " " + (pct == null ? "N/A" : pct + "%")), h("i", {}, h("b", { style: "width:" + (pct || 0) + "%" })));
+  const cnt = (id) => convs.filter((c) => c.bot_id === id).length, max = Math.max(1, cnt(null), ...bots.map((b) => cnt(b.id)));
+  const row = (name, n, id) => h("div", { class: "meter link", onclick: () => { $("#botSel").value = id == null ? "" : id; showTab("chat"); } },
+    h("span", {}, "● " + name + " (" + n + " চ্যাট)"), h("i", {}, h("b", { style: "width:" + Math.round(100 * n / max) + "%" })));
+  $("#dashBox").replaceChildren(
+    panel("এজেন্ট", row("NEXUS", cnt(null), null), ...bots.map((b) => row(b.name, cnt(b.id), b.id))),
+    panel("সিস্টেম", meter("মেমরি", st.memory_percent), meter("CPU লোড", st.load == null || !st.cpus ? null : Math.min(100, Math.round(100 * st.load / st.cpus))),
+      h("div", { class: "muted" }, "প্রোভাইডার চালু: " + st.providers_enabled + " / " + st.providers_total)),
+    panel("সাম্প্রতিক চ্যাট", ...convs.slice(0, 6).map((c) => h("div", { class: "muted link", onclick: () => { showTab("chat"); $("#convSel").value = c.id; $("#convSel").dispatchEvent(new Event("change")); } }, "› " + (c.title || "চ্যাট " + c.id))), convs.length ? "" : h("div", { class: "muted" }, "এখনো কোনো চ্যাট নেই")),
+    panel("টেমপ্লেট (স্কিল)", h("div", { class: "chips" }, ...sk.active.map((x) => h("span", { class: "badge" }, x.name || x)))));
+}
+async function loadStatus() {
+  const r = await api("/api/status"), m = Math.floor(r.uptime_seconds / 60);
+  const bar = (label, pct) => h("div", {}, label + ": " + (pct == null ? "N/A" : pct + "%"),
+    h("div", { style: "height:8px;background:#333;border-radius:4px" }, h("div", { style: "height:8px;border-radius:4px;background:#2d9cdb;width:" + (pct || 0) + "%" })));
+  $("#statusBox").replaceChildren(
+    bar("মেমরি", r.memory_percent),
+    bar("CPU লোড", r.load == null || !r.cpus ? null : Math.min(100, Math.round(100 * r.load / r.cpus))),
+    h("div", {}, "আপটাইম: " + Math.floor(m / 60) + " ঘণ্টা " + (m % 60) + " মিনিট"),
+    h("div", {}, "প্রোভাইডার চালু: " + r.providers_enabled + " / " + r.providers_total),
+    h("div", { class: "muted" }, Object.entries(r.counts).map(([k, v]) => k + ": " + v).join(" · ")));
+}
+async function loadPages() {
+  const pages = await api("/api/pages");
+  $("#pageList").replaceChildren(...(pages.length ? pages : []).map((p) => h("div", { class: "card" }, h("b", {}, p.title), " ",
+    h("button", { class: "ghost", onclick: async () => {
+      const r = await api("/api/pages/" + p.id);
+      const f = $("#pageFrame"); f.classList.remove("hidden"); f.srcdoc = r.html; // sandbox without allow-same-origin: the page cannot read our login token
+    } }, "খুলুন"), " ",
+    h("button", { class: "ghost bad", onclick: async () => { await api("/api/pages/" + p.id, { method: "DELETE" }); loadPages(); } }, "মুছুন"))));
+  if (!pages.length) $("#pageList").textContent = "এখনো কোনো পেজ নেই। চ্যাটে বলুন: \"একটা ইন্টারেক্টিভ পেজ বানাও যা ... শেখায়\"।";
+}
+
+// ---- voice (browser speech APIs: free, no key; works in Chrome/Edge/Safari, not all browsers) ----
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (!SR) { $("#mic").classList.add("hidden"); }
+else {
+  const rec = new SR(); rec.lang = "bn-BD"; rec.interimResults = false;
+  rec.onresult = (e) => { $("#input").value = e.results[0][0].transcript; send(); };
+  rec.onend = () => { $("#mic").textContent = "🎤"; };
+  $("#mic").onclick = () => { $("#mic").textContent = "🔴"; try { rec.start(); } catch (e) { /* already listening */ } };
+}
+if (!window.speechSynthesis) $("#speakWrap").classList.add("hidden");
+function speak(t) {
+  const u = new SpeechSynthesisUtterance(t.slice(0, 600)); u.lang = "bn-BD";
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+
+// ---- models ----
+let searchTimer;
+$("#q").oninput = () => { clearTimeout(searchTimer); searchTimer = setTimeout(loadModels, 300); };
+$("#stFilter").onchange = loadModels;
+async function loadModels() {
+  const prov = await api("/api/providers");
+  $("#provBox").replaceChildren(...prov.map((p) =>
+    h("div", { class: "card" }, h("b", {}, p.name + " "),
+      h("span", { class: "badge " + (p.enabled ? "runnable" : "") }, p.enabled ? "চালু" : "key নেই"),
+      h("div", { class: "muted" }, p.models.join(", ") || "—"))));
+  const url = "/api/models?limit=60&q=" + encodeURIComponent($("#q").value) +
+              "&status=" + encodeURIComponent($("#stFilter").value);
+  const r = await api(url);
+  $("#modelStats").textContent = "মোট " + r.stats.total + " | " + JSON.stringify(r.stats.by_status);
+  $("#modelList").replaceChildren(...r.items.map((m) =>
+    h("div", { class: "card" }, h("b", {}, m.model_id), " ",
+      h("span", { class: "badge " + m.status }, m.status),
+      h("div", { class: "muted" }, [m.task, m.license, m.downloads ? m.downloads + " downloads" : ""].filter(Boolean).join(" · ")))));
+  pollSync();
+}
+async function startSync(source) {
+  try { await post("/api/models/sync", { source }); pollSync(); } catch (e) { $("#syncStatus").textContent = e.message; }
+}
+$("#checkProv").onclick = async () => {
+  $("#syncStatus").textContent = "⏳ প্রতিটি প্রোভাইডারকে একটা ছোট অনুরোধ পাঠানো হচ্ছে...";
+  try {
+    const r = await post("/api/providers/check");
+    $("#syncStatus").replaceChildren(...r.map((x) => h("div", { class: x.ok ? "" : "err" }, (x.ok ? "✅ " : "❌ ") + x.provider + " (" + (x.model || "-") + ") " + (x.ok ? x.ms + "ms" : x.error))));
+  } catch (e) { $("#syncStatus").textContent = e.message; }
+};
+$("#syncProviders").onclick = () => startSync("providers");
+$("#syncOR").onclick = () => startSync("openrouter");
+$("#syncHF").onclick = () => startSync("huggingface");
+async function pollSync() {
+  const s = await api("/api/models/sync/status");
+  $("#syncStatus").textContent = (s.running ? "⏳ সিঙ্ক চলছে: " + s.source + " — " + s.count : "সিঙ্ক বসে আছে") +
+    (s.error ? " | ত্রুটি: " + s.error : "");
+  if (s.running) setTimeout(pollSync, 2000); else { loadModelSelect(); }
+}
+
+// ---- skills & memory ----
+async function loadSkills() {
+  const s = await api("/api/skills");
+  $("#skillList").replaceChildren(...s.active.map((k) => h("div", { class: "card" }, h("b", {}, k.name), h("div", { class: "muted" }, k.description))));
+  $("#pendingSkills").replaceChildren(...s.pending.map((k) => h("div", { class: "card" },
+    h("b", {}, k.name), h("div", { class: "muted" }, k.description),
+    h("div", { class: "row" },
+      h("button", { class: "ghost", onclick: async () => {
+        const d = await api("/api/skills/pending/" + k.name); alert(d.body); } }, "দেখুন"),
+      h("button", { onclick: async () => { await post("/api/skills/pending/" + k.name + "/approve"); loadSkills(); } }, "অনুমোদন"),
+      h("button", { class: "bad", onclick: async () => { await post("/api/skills/pending/" + k.name + "/reject"); loadSkills(); } }, "বাতিল")))));
+  const files = await api("/api/workspace");
+  $("#fileList").replaceChildren(...(files.files.length ? files.files.filter((f) => !f.endsWith("/") && f !== "(empty)").map((f) => h("div", { class: "card" }, f + " ",
+    h("button", { class: "ghost", onclick: () => downloadFile(f) }, "ডাউনলোড"))) : [h("div", { class: "muted" }, "কোনো ফাইল নেই")]));
+  const sch = await api("/api/schedules");
+  $("#schList").replaceChildren(...sch.map((x) => h("div", { class: "card" }, h("b", {}, "প্রতি " + x.every_minutes + " মিনিট: "), x.prompt,
+    h("button", { class: "ghost bad", onclick: async () => { await api("/api/schedules/" + x.id, { method: "DELETE" }); loadSkills(); } }, "মুছুন"))));
+  const mem = await api("/api/memory");
+  $("#memList").replaceChildren(...mem.map((m) => h("div", { class: "card" }, h("b", {}, m.key), h("div", {}, m.text),
+    h("button", { class: "ghost bad", onclick: async () => { await api("/api/memory/" + m.id, { method: "DELETE" }); loadSkills(); } }, "মুছুন"))));
+}
+
+async function downloadFile(name) {
+  const r = await api("/api/workspace/file?path=" + encodeURIComponent(name));
+  const a = h("a", { href: URL.createObjectURL(new Blob([r.content], { type: "text/plain" })), download: name.split("/").pop() });
+  document.body.append(a); a.click(); a.remove();
+}
+$("#schAdd").onclick = async () => {
+  try { await post("/api/schedules", { prompt: $("#schPrompt").value, every_minutes: Number($("#schMin").value) }); $("#schPrompt").value = ""; loadSkills(); }
+  catch (e) { alert(e.message); }
+};
+
+
+// ---- visual workflows ----
+const NODE_LABEL = { start: "শুরু", llm: "AI (LLM)", map: "লুপ (প্রতি লাইনে AI)", tool: "টুল", template: "টেমপ্লেট", "if-else": "শর্ত", end: "শেষ" };
+let wf = { id: null, name: "", nodes: [], edges: [] }, wfSel = null, wfFrom = null, wfConnect = false, wfTools = [];
+const newGraph = () => ({ nodes: [{ id: "start", type: "start", x: 30, y: 30, data: {} },
+  { id: "end", type: "end", x: 30, y: 250, data: { template: "{{start}}" } }], edges: [{ source: "start", target: "end" }] });
+function defaultData(type) {
+  return ({ llm: { prompt: "{{start}}", model: "auto" }, map: { items: "{{start}}", prompt: "{{item}}", model: "auto" }, tool: { tool: (wfTools[0] || {}).name || "", args: {} },
+    template: { template: "{{start}}" }, "if-else": { left: "{{start}}", op: "contains", right: "" }, end: { template: "{{start}}" }, start: {} })[type];
+}
+async function loadWorkflows(selectId) {
+  wfTools = (await api("/api/tools")).filter((t) => !t.dangerous);
+  const list = await api("/api/workflows");
+  $("#wfSel").replaceChildren(h("option", { value: "" }, "— নতুন ওয়ার্কফ্লো —"), ...list.map((w) => h("option", { value: w.id }, w.name)));
+  $("#wfPalette").replaceChildren(...Object.keys(NODE_LABEL).filter((t) => t !== "start").map((t) => h("button", { class: "ghost", onclick: () => addNode(t) }, "+ " + NODE_LABEL[t])),
+    h("button", { class: "ghost", id: "wfConn", onclick: toggleConnect }, "সংযোগ: বন্ধ"));
+  if (selectId) { $("#wfSel").value = selectId; await openWf(selectId); } else if (!wf.nodes.length) { Object.assign(wf, newGraph(), { id: null, name: "" }); }
+  drawWf();
+}
+async function openWf(id) {
+  if (!id) { Object.assign(wf, newGraph(), { id: null, name: "" }); } else {
+    const w = await api("/api/workflows/" + id); wf = { id: w.id, name: w.name, nodes: w.graph.nodes, edges: w.graph.edges };
+  }
+  wfSel = null; wfFrom = null; $("#wfName").value = wf.name; $("#wfOut").replaceChildren(); drawWf();
+}
+$("#wfSel").onchange = (e) => openWf(e.target.value ? Number(e.target.value) : null);
+function toggleConnect() {
+  wfConnect = !wfConnect; wfFrom = null; $("#wfConn").textContent = "সংযোগ: " + (wfConnect ? "চালু (দুটো নোডে ট্যাপ করুন)" : "বন্ধ"); drawWf();
+}
+function addNode(type) {
+  let i = 1; while (wf.nodes.some((n) => n.id === type + i)) i++;
+  const k = wf.nodes.length;
+  wf.nodes.push({ id: type + i, type, x: 40 + (k % 6) * 30, y: 60 + k * 28, data: defaultData(type) });
+  wfSel = type + i; drawWf();
+}
+function drawWf() {
+  const inner = $("#wfInner"), svg = $("#wfSvg");
+  inner.querySelectorAll(".wfn").forEach((n) => n.remove());
+  svg.querySelectorAll("line,text").forEach((n) => n.remove());
+  const byId = Object.fromEntries(wf.nodes.map((n) => [n.id, n]));
+  const NS = "http://www.w3.org/2000/svg";
+  wf.edges.forEach((e) => {
+    const a = byId[e.source], b = byId[e.target]; if (!a || !b) return;
+    const l = document.createElementNS(NS, "line");
+    [["x1", a.x + 65], ["y1", a.y + 20], ["x2", b.x + 65], ["y2", b.y + 20]].forEach(([k, v]) => l.setAttribute(k, v));
+    l.setAttribute("marker-end", "url(#arr)");
+    l.addEventListener("click", () => { if (confirm("এই সংযোগ মুছবেন?")) { wf.edges = wf.edges.filter((x) => x !== e); drawWf(); } });
+    svg.append(l);
+    if (e.handle) { const t = document.createElementNS(NS, "text"); t.setAttribute("x", (a.x + b.x) / 2 + 65); t.setAttribute("y", (a.y + b.y) / 2 + 18); t.textContent = e.handle; svg.append(t); }
+  });
+  wf.nodes.forEach((n) => {
+    const d = n.data || {}, sub = d.prompt || d.template || d.tool || d.left || "";
+    const el = h("div", { class: "wfn" + (n.id === wfSel ? " sel" : "") + (n.id === wfFrom ? " src" : "") }, h("b", {}, NODE_LABEL[n.type]), " " + n.id, h("small", {}, sub));
+    el.style.left = n.x + "px"; el.style.top = n.y + "px";
+    let sx, sy, ox, oy, moved = false;
+    el.addEventListener("pointerdown", (ev) => { el.setPointerCapture(ev.pointerId); sx = ev.clientX; sy = ev.clientY; ox = n.x; oy = n.y; moved = false; });
+    el.addEventListener("pointermove", (ev) => {
+      if (!el.hasPointerCapture(ev.pointerId)) return;
+      if (Math.abs(ev.clientX - sx) + Math.abs(ev.clientY - sy) > 4) moved = true;
+      if (moved) { n.x = Math.max(0, ox + ev.clientX - sx); n.y = Math.max(0, oy + ev.clientY - sy); el.style.left = n.x + "px"; el.style.top = n.y + "px"; }
+    });
+    el.addEventListener("pointerup", () => { if (moved) { drawWf(); } else { nodeClick(n); } });
+    inner.append(el);
+  });
+  drawEditor();
+}
+function nodeClick(n) {
+  if (!wfConnect) { wfSel = n.id; drawWf(); return; }
+  if (!wfFrom) { wfFrom = n.id; drawWf(); return; }
+  if (wfFrom !== n.id && !wf.edges.some((e) => e.source === wfFrom && e.target === n.id)) {
+    const src = wf.nodes.find((x) => x.id === wfFrom), edge = { source: wfFrom, target: n.id };
+    if (src.type === "if-else") edge.handle = confirm("OK = true শাখা, Cancel = false শাখা") ? "true" : "false";
+    wf.edges.push(edge);
+  }
+  wfFrom = null; drawWf();
+}
+function drawEditor() {
+  const box = $("#wfEditor"), n = wf.nodes.find((x) => x.id === wfSel);
+  if (!n) { box.classList.add("hidden"); return; }
+  box.classList.remove("hidden");
+  const field = (label, key, area) => { const inp = h(area ? "textarea" : "input", { rows: 3, "aria-label": label }); inp.value = n.data[key] || "";
+    inp.oninput = () => { n.data[key] = inp.value; }; inp.onchange = drawWf; return h("div", {}, h("div", { class: "muted" }, label), inp); };
+  const rows = [h("b", {}, NODE_LABEL[n.type] + " (" + n.id + ")")];
+  if (n.type === "llm") rows.push(field("প্রম্পট ({{নোড_আইডি}} দিয়ে আগের আউটপুট)", "prompt", true), field("মডেল (auto বা নাম)", "model"));
+  if (n.type === "map") rows.push(field("তালিকা (প্রতি লাইনে একটা আইটেম)", "items", true), field("প্রম্পট ({{item}} = বর্তমান লাইন)", "prompt", true), field("মডেল (auto বা নাম)", "model"));
+  if (n.type === "template" || n.type === "end") rows.push(field("টেমপ্লেট", "template", true));
+  if (n.type === "if-else") {
+    rows.push(field("বাম মান", "left"), field("তুলনা মান", "right"));
+    const op = h("select", { "aria-label": "শর্ত" }, ...["contains", "equals", "not_empty"].map((o) => h("option", { value: o }, o)));
+    op.value = n.data.op || "contains"; op.onchange = () => { n.data.op = op.value; }; rows.push(op);
+  }
+  if (n.type === "tool") {
+    const sel = h("select", { "aria-label": "টুল" }, ...wfTools.map((t) => h("option", { value: t.name }, t.name + " " + t.params)));
+    sel.value = n.data.tool || ""; sel.onchange = () => { n.data.tool = sel.value; };
+    const args = h("textarea", { rows: 3, "aria-label": "আর্গুমেন্ট JSON" }); args.value = JSON.stringify(n.data.args || {});
+    args.oninput = () => { try { n.data.args = JSON.parse(args.value); args.style.borderColor = ""; } catch (e) { args.style.borderColor = "var(--bad)"; } };
+    rows.push(sel, h("div", { class: "muted" }, 'আর্গুমেন্ট JSON, যেমন {"query": "{{start}}"}'), args);
+  }
+  if (n.type !== "start") rows.push(h("button", { class: "ghost bad", onclick: () => {
+    wf.nodes = wf.nodes.filter((x) => x !== n); wf.edges = wf.edges.filter((e) => e.source !== n.id && e.target !== n.id); wfSel = null; drawWf(); } }, "নোড মুছুন"));
+  box.replaceChildren(...rows);
+}
+async function saveWf() {
+  const body = { name: $("#wfName").value.trim() || "নামহীন", graph: { nodes: wf.nodes, edges: wf.edges } };
+  if (wf.id) await api("/api/workflows/" + wf.id, { method: "PUT", body: JSON.stringify(body) });
+  else wf.id = (await post("/api/workflows", body)).id;
+  wf.name = body.name; return wf.id;
+}
+$("#wfSave").onclick = async () => { try { const id = await saveWf(); await loadWorkflows(id); } catch (e) { alert(e.message); } };
+$("#wfDel").onclick = async () => { if (wf.id && confirm("মুছবেন?")) { await api("/api/workflows/" + wf.id, { method: "DELETE" }); wf = { id: null, name: "", nodes: [], edges: [] }; await loadWorkflows(); await openWf(null); } };
+$("#wfRun").onclick = async () => {
+  $("#wfRun").disabled = true; $("#wfOut").replaceChildren(h("div", { class: "muted" }, "⏳ চলছে..."));
+  try {
+    const id = await saveWf(); const r = await post("/api/workflows/" + id + "/run", { input: $("#wfInput").value });
+    $("#wfOut").replaceChildren(...r.log.map((l) => h("div", { class: "card" }, h("b", {}, l.node + " "), h("span", { class: "muted" }, l.type + (l.skipped ? " (বাদ)" : "")),
+      l.error ? h("div", { class: "err" }, l.error) : h("pre", { style: "white-space:pre-wrap;margin:4px 0" }, l.output || ""))),
+      h("div", { class: "card" }, h("b", {}, "ফলাফল"), h("pre", { style: "white-space:pre-wrap" }, r.result || (r.error || ""))));
+  } catch (e) { $("#wfOut").replaceChildren(h("div", { class: "err" }, e.message)); }
+  $("#wfRun").disabled = false;
+};
+
+// ---- approvals ----
+async function decide(id, ok) {
+  try { await post("/api/approvals/" + id + (ok ? "/approve" : "/deny"), { model: $("#modelSel").value }); }
+  catch (e) { alert(e.message); }
+  loadApprovals(); renderConv();
+}
+async function loadApprovals() {
+  const list = await api("/api/approvals");
+  $("#approvalList").replaceChildren(...(list.length ? list.map((a) => h("div", { class: "card" },
+    h("b", {}, "#" + a.id + " " + a.tool), h("pre", { class: "muted", style: "white-space:pre-wrap" }, a.args),
+    h("div", { class: "row" },
+      h("button", { onclick: () => decide(a.id, true) }, "অনুমোদন"),
+      h("button", { class: "bad", onclick: () => decide(a.id, false) }, "প্রত্যাখ্যান")))) :
+    [h("div", { class: "muted" }, "কোনো অপেক্ষমাণ অনুমোদন নেই")]));
+  const audit = await api("/api/audit");
+  $("#auditList").replaceChildren(...audit.slice(0, 30).map((a) =>
+    h("div", {}, new Date(a.ts * 1000).toLocaleString() + " — " + a.action + " " + (a.detail || ""))));
+}
+
+if (token) { start(); }
+</script>
+</body>
+</html>

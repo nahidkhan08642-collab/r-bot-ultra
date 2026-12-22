@@ -66,7 +66,13 @@ def _builtin():
         priority = keyless_boost.get(e["id"], 80 + i) if keyless else 10 + i
         items.append(Provider(e["id"], e["base_url"].rstrip("/"), e.get("key_env", ""),
                               keyless=keyless, models=models, priority=priority))
-    items += [  # not in that catalog (or needs the OpenAI-compatible endpoint)
+    # Local Ollama: no API key and no cloud account. Only useful when this process
+    # can reach the user's Ollama server; on cloud hosting 127.0.0.1 is the cloud container.
+    local_ollama_url = os.environ.get("OLLAMA_BASE_URL", "http://127.0.0.1:11434/v1").strip().rstrip("/")
+    local_ollama_models = [m.strip() for m in os.environ.get("OLLAMA_MODELS", "llama3.2:3b").split(",") if m.strip()]
+    items += [
+        Provider("ollama-local", local_ollama_url, keyless=True,
+                 models=local_ollama_models, priority=1),
         Provider("gemini", "https://generativelanguage.googleapis.com/v1beta/openai",
                  "GEMINI_API_KEY", models=["gemini-2.5-flash"], priority=5),
         Provider("github", "https://models.github.ai/inference", "GITHUB_MODELS_TOKEN",

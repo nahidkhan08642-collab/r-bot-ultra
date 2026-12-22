@@ -24,6 +24,8 @@ from app.tools import ToolContext, ToolError, build_tools, check_public_url, run
 def make_settings(**over):
     os.environ.setdefault("SECRET_KEY", "x" * 20)
     os.environ.setdefault("ADMIN_PASSWORD", "password123")
+    # Security validation tests must not depend on the developer's shell env.
+    os.environ["AUTH_MODE"] = "required"
     s = Settings()
     s.skills_dir = Path(tempfile.mkdtemp())
     for k, v in over.items():

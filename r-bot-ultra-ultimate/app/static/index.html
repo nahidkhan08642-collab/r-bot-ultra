@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>R-Bot Ultra Ultimate — Multi-Agent AI Command Center</title>
+  <style>
+    :root {
+      --bg-0: #050912;
+      --bg-1: #0b1222;
+      --bg-2: #121c33;
+      --bg-3: #1a2744;
+      --border: #1f3050;
+      --border-glow: rgba(56, 189, 248, 0.45);
+      --text: #e8f0fc;
+      --muted: #8ba0c0;
+      --cyan: #38bdf8;
+      --amber: #f59e0b;
+      --green: #10b981;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    body {
+      background: radial-gradient(circle at 50% 0%, #0e1e3a 0%, var(--bg-0) 68%);
+      color: var(--text); height: 100dvh; display: flex; flex-direction: column; overflow: hidden;
+    }
+
+    /* Top Header */
+    header {
+      height: 52px; background: rgba(11, 18, 34, 0.92); backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border); display: flex; align-items: center;
+      justify-content: space-between; padding: 0 14px; flex-shrink: 0; gap: 8px;
+    }
+    .win-left { display: flex; align-items: center; gap: 10px; }
+    .dots { display: flex; gap: 6px; }
+    .dots span { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    .brand { font-weight: 700; font-size: 14px; letter-spacing: 0.5px; display: flex; align-items: center; gap: 8px; }
+    .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 10px var(--cyan); }
+
+    .tabs { display: flex; background: var(--bg-0); padding: 3px; border-radius: 9px; border: 1px solid var(--border); gap: 3px; }
+    .tabs button {
+      background: transparent; border: none; color: var(--muted); padding: 5px 10px;
+      border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .tabs button.active { background: var(--bg-3); color: var(--cyan); box-shadow: 0 0 10px rgba(56,189,248,0.2); }
+
+    button, select, input, textarea {
+      background: var(--bg-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 10px; font-size: 12.5px; outline: none;
+    }
+    button { cursor: pointer; transition: 0.15s; }
+    button:hover { border-color: var(--cyan); }
+    button.primary { background: linear-gradient(135deg, #0284c7, #2563eb); border-color: var(--cyan); font-weight: 600; color: #fff; }
+
+    /* 3-Column Desktop Layout */
+    .workspace { flex: 1; display: grid; grid-template-columns: 245px 1fr 305px; overflow: hidden; }
+    aside {
+      background: rgba(11, 18, 34, 0.88); border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; overflow-y: auto; padding: 12px; gap: 14px;
+    }
+    aside.right-panel { border-right: none; border-left: 1px solid var(--border); }
+    .sec-head {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 11px; text-transform: uppercase; letter-spacing: 0.9px; color: var(--muted); margin-bottom: 6px;
+    }
+
+    .nav-card {
+      display: flex; align-items: center; gap: 9px; padding: 8px 10px; border-radius: 8px;
+      cursor: pointer; border: 1px solid transparent; margin-bottom: 3px; font-size: 13px;
+    }
+    .nav-card:hover { background: var(--bg-2); }
+    .nav-card.active { background: var(--bg-2); border-color: var(--border-glow); box-shadow: inset 0 0 12px rgba(56,189,248,0.1); }
+    .badge {
+      width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center;
+      font-weight: 700; font-size: 12px; color: #fff; flex-shrink: 0;
+    }
+
+    /* Center Stage */
+    main { display: flex; flex-direction: column; overflow: hidden; position: relative; }
+    .stage-bar {
+      padding: 9px 14px; border-bottom: 1px solid var(--border); background: rgba(11,18,34,0.8);
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+
+    .view-pane { flex: 1; display: none; flex-direction: column; overflow: hidden; }
+    .view-pane.visible { display: flex; }
+
+    /* Chat Messages */
+    .messages { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 11px; }
+    .msg {
+      max-width: 85%; padding: 11px 14px; border-radius: 12px; line-height: 1.55;
+      font-size: 13.5px; white-space: pre-wrap; word-break: break-word;
+    }
+    .msg.user { align-self: flex-end; background: #0c4a6e; border: 1px solid var(--cyan); }
+    .msg.assistant { align-self: flex-start; background: var(--bg-2); border: 1px solid var(--border); }
+    .msg-meta { font-size: 11px; color: #7dd3fc; margin-bottom: 4px; display: flex; justify-content: space-between; gap: 12px; }
+    .mention-pill {
+      display: inline-block; background: rgba(56,189,248,0.14); color: #7dd3fc;
+      border: 1px solid rgba(56,189,248,0.35); border-radius: 6px; padding: 2px 7px;
+      font-size: 11px; cursor: pointer; margin-right: 4px; margin-bottom: 4px;
+    }
+
+    /* Jarvis Holographic HUD + Workflow View */
+    .hud-scroll {
+      flex: 1; overflow-y: auto; padding: 18px;
+      background: radial-gradient(circle at 50% 30%, rgba(14, 52, 84, 0.55) 0%, var(--bg-0) 75%);
+      display: flex; flex-direction: column; align-items: center; gap: 16px;
+    }
+    .holo-wrap { position: relative; width: 170px; height: 170px; display: grid; place-items: center; }
+    .holo-ring {
+      position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--cyan);
+      box-shadow: 0 0 30px rgba(56,189,248,0.35), inset 0 0 20px rgba(56,189,248,0.25);
+      animation: spin 12s linear infinite;
+    }
+    .holo-core {
+      width: 118px; height: 118px; border-radius: 50%; border: 2px dashed var(--amber);
+      display: grid; place-items: center; text-align: center; font-weight: 700;
+      letter-spacing: 2px; color: #bae6fd; font-size: 13px;
+    }
+    @keyframes spin { 100% { transform: rotate(360deg); } }
+
+    .card-grid { width: 100%; max-width: 720px; display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 12px; }
+    .holo-card { background: rgba(18, 28, 51, 0.88); border: 1px solid var(--border-glow); border-radius: 12px; padding: 13px; }
+    .nodes-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    .node-box { flex: 1; min-width: 75px; background: var(--bg-0); border: 1px solid var(--border); border-radius: 8px; padding: 7px; text-align: center; font-size: 11px; }
+    .node-box strong { display: block; color: var(--cyan); }
+
+    /* Composer */
+    .composer-wrap { background: var(--bg-1); border-top: 1px solid var(--border); padding: 10px 12px; }
+    .mention-bar { margin-bottom: 6px; display: flex; flex-wrap: wrap; align-items: center; }
+    .composer { display: flex; gap: 8px; }
+    .composer input { flex: 1; padding: 10px 12px; font-size: 13.5px; }
+
+    /* Right Panel Cards */
+    .panel-box { background: var(--bg-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
+    .crew-row { display: flex; align-items: center; justify-content: space-between; padding: 5px 3px; border-bottom: 1px solid rgba(31,48,80,0.6); font-size: 12px; }
+    .crew-row:last-child { border-bottom: none; }
+    .pill-ok { font-size: 10px; padding: 2px 6px; border-radius: 99px; background: rgba(16,185,129,0.16); color: var(--green); }
+    .bar { height: 5px; background: var(--bg-0); border-radius: 99px; overflow: hidden; margin: 4px 0 8px 0; }
+    .bar > div { height: 100%; background: linear-gradient(90deg, var(--cyan), #60a5fa); transition: width 0.3s; }
+    .mem-row { font-size: 12px; padding: 6px 8px; background: var(--bg-0); border-radius: 6px; margin-bottom: 5px; display: flex; justify-content: space-between; gap: 6px; }
+
+    /* Modal */
+    .overlay { position: fixed; inset: 0; background: rgba(4, 7, 14, 0.92); display: none; place-items: center; z-index: 60; padding: 16px; }
+    .overlay.show { display: grid; }
+    .modal { background: var(--bg-1); border: 1px solid var(--border-glow); border-radius: 14px; padding: 20px; width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 11px; }
+
+    /* Mobile Drawer Bar */
+    .mobile-bar { display: none; background: var(--bg-1); border-top: 1px solid var(--border); justify-content: space-around; padding: 6px; }
+    @media (max-width: 920px) {
+      .workspace { grid-template-columns: 1fr; }
+      aside { display: none; }
+      aside.mobile-open { display: flex; position: fixed; inset: 52px 0 44px 0; z-index: 40; }
+      .mobile-bar { display: flex; }
+      .msg { max-width: 95%; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Login Overlay -->
+  <div class="overlay show" id="loginOverlay">
+    <div class="modal">
+      <div class="brand"><span class="live-dot"></span><span>R-Bot Ultra Ultimate</span></div>
+      <p style="font-size:12.5px; color:var(--muted);">ডিফল্ট পাসওয়ার্ড <code>admin1234</code> অথবা আপনার সেট করা <code>APP_PASSWORD</code> দিন।</p>
+      <input type="password" id="loginPass" placeholder="পাসওয়ার্ড লিখুন..." onkeydown="if(event.key==='Enter') doLogin()" />
+      <button class="primary" onclick="doLogin()">সিস্টেমে প্রবেশ করুন</button>
+      <div id="loginErr" style="color:var(--red); font-size:12px;"></div>
+    </div>
+  </div>
+
+  <!-- Add Custom Bot Modal -->
+  <div class="overlay" id="botModal">
+    <div class="modal">
+      <div class="brand">+ Add Custom Crew Agent</div>
+      <input type="text" id="botName" placeholder="এজেন্টের নাম (যেমন: Marketing)" />
+      <input type="text" id="botRole" placeholder="ভূমিকা (যেমন: Facebook & Anime Automation)" />
+      <textarea id="botPrompt" rows="3" placeholder="সিস্টেম নির্দেশনা লিখুন..."></textarea>
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button onclick="closeBotModal()">Cancel</button>
+        <button class="primary" onclick="createCustomBot()">Save Agent</button>
+      </div>
+    </div>
+  </div>
+
+  <header>
+    <div class="win-left">
+      <div class="dots">
+        <span style="background:#ef4444;"></span>
+        <span style="background:#f59e0b;"></span>
+        <span style="background:#10b981;"></span>
+      </div>
+      <div class="brand"><span class="live-dot"></span><span>R-Bot Ultra Ultimate</span></div>
+    </div>
+    <div class="tabs">
+      <button id="tabChat" class="active" onclick="switchView('chat')">Crew Chat</button>
+      <button id="tabHud" onclick="switchView('hud')">Jarvis HUD & Tools</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <!-- Left Sidebar -->
+    <aside id="leftPanel">
+      <div>
+        <div class="sec-head">
+          <span>Sessions</span>
+          <button onclick="createNewSession()" style="padding:2px 7px; font-size:11px;">+ New</button>
+        </div>
+        <div id="sessionList"></div>
+      </div>
+      <div>
+        <div class="sec-head"><span>Direct Agents</span></div>
+        <div id="directAgentList"></div>
+      </div>
+    </aside>
+
+    <!-- Center Stage -->
+    <main>
+      <div class="stage-bar">
+        <div>
+          <strong id="stageTitle">Crew Command Room</strong>
+          <span id="stageSub" style="font-size:11.5px; color:var(--muted); margin-left:6px;">Group @mention Mode</span>
+        </div>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <select id="skillSelect"><option value="">Skill: Default (23 Available)</option></select>
+          <button onclick="clearSession()">Clear</button>
+        </div>
+      </div>
+
+      <!-- View 1: Chat -->
+      <div class="view-pane visible" id="chatView">
+        <div class="messages" id="messagesBox"></div>
+      </div>
+
+      <!-- View 2: Jarvis Holographic HUD, Pipeline & Creator Tools -->
+      <div class="view-pane" id="hudView">
+        <div class="hud-scroll">
+          <div class="holo-wrap">
+            <div class="holo-ring"></div>
+            <div class="holo-core">JARVIS<br/><span style="font-size:10px; color:var(--cyan);">HUD ONLINE</span></div>
+          </div>
+          <div id="hudOutput" style="font-size:13px; color:#bae6fd; max-width:540px; text-align:center;">
+            ভয়েস কমান্ড দিন অথবা নিচের ৩-ধাপের মাল্টি-এজেন্ট পাইপলাইন ও YouTube টুল ব্যবহার করুন
+          </div>
+          <button class="primary" onclick="startVoiceCommand()">🎙️ ভয়েস কমান্ড বলুন (Bangla / English)</button>
+
+          <div class="card-grid">
+            <div class="holo-card">
+              <div class="sec-head"><span>3-Stage Multi-Agent Pipeline</span><span style="color:var(--green);">AUTO-CHAIN</span></div>
+              <div class="nodes-row">
+                <div class="node-box"><strong>1. Research</strong>@researcher</div>
+                <span>→</span>
+                <div class="node-box"><strong>2. Build</strong>@coder</div>
+                <span>→</span>
+                <div class="node-box"><strong>3. Plan</strong>@atlas</div>
+              </div>
+              <div style="display:flex; gap:6px; margin-top:10px;">
+                <input type="text" id="wfGoal" placeholder="প্রজেক্টের লক্ষ্য লিখুন..." style="flex:1; min-width:0;" />
+                <button class="primary" onclick="runPipeline()">Run</button>
+              </div>
+            </div>
+
+            <div class="holo-card">
+              <div class="sec-head"><span>YouTube Hook & Title Scorer</span><span style="color:var(--amber);">CREATOR TOOL</span></div>
+              <p style="font-size:11.5px; color:var(--muted); margin-bottom:8px;">কোনো API ছাড়াই ভিডিও টাইটেল বা হুক-এর CTR স্কোর যাচাই করুন:</p>
+              <div style="display:flex; gap:6px;">
+                <input type="text" id="ytTitleInput" placeholder="ভিডিও টাইটেল লিখুন..." style="flex:1; min-width:0;" />
+                <button class="primary" onclick="scoreYtTitle()">Score</button>
+              </div>
+              <div id="ytScoreResult" style="font-size:11.5px; color:#7dd3fc; margin-top:8px;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="composer-wrap">
+        <div class="mention-bar" id="mentionBar"></div>
+        <form class="composer" onsubmit="sendMessage(event)">
+          <input type="text" id="msgInput" placeholder="@coder @youtube লিখে একসাথে একাধিক এজেন্টকে কাজ দিন..." autocomplete="off" />
+          <button type="submit" class="primary">Send</button>
+        </form>
+      </div>
+    </main>
+
+    <!-- Right Sidebar -->
+    <aside class="right-panel" id="rightPanel">
+      <div class="panel-box">
+        <div class="sec-head">
+          <span>Active Crew</span>
+          <button onclick="openBotModal()" style="padding:2px 7px; font-size:11px;">+ Add</button>
+        </div>
+        <div id="crewRoster"></div>
+      </div>
+
+      <div class="panel-box">
+        <div class="sec-head"><span>System Telemetry</span><span id="uptimeVal" style="color:var(--cyan);">00:00:00</span></div>
+        <div style="display:flex; justify-content:space-between; font-size:11.5px;"><span>CPU</span><span id="cpuVal">0%</span></div>
+        <div class="bar"><div id="cpuBar" style="width:0%"></div></div>
+        <div style="display:flex; justify-content:space-between; font-size:11.5px;"><span>RAM</span><span id="ramVal">0%</span></div>
+        <div class="bar"><div id="ramBar" style="width:0%"></div></div>
+      </div>
+
+      <div class="panel-box">
+        <div class="sec-head">
+          <span>Zero-Key Providers</span>
+          <button onclick="testProviders()" style="padding:2px 7px; font-size:11px;">প্রোভাইডার পরীক্ষা</button>
+        </div>
+        <div id="providerBox" style="font-size:11.5px; color:var(--muted);">Ollama / Custom এন্ডপয়েন্ট যাচাই করুন</div>
+      </div>
+
+      <div class="panel-box" style="flex:1; display:flex; flex-direction:column;">
+        <div class="sec-head"><span>Hermes Memory Notes</span></div>
+        <div style="display:flex; gap:5px; margin-bottom:7px;">
+          <input type="text" id="memInput" placeholder="গুরুত্বপূর্ণ তথ্য সেভ করুন..." style="flex:1; min-width:0;" />
+          <button onclick="addMemoryNote()">+</button>
+        </div>
+        <div id="memoryBox" style="overflow-y:auto; flex:1;"></div>
+      </div>
+    </aside>
+  </div>
+
+  <nav class="mobile-bar">
+    <button onclick="toggleDrawer('leftPanel')">Sessions & Bots</button>
+    <button onclick="toggleDrawer('none')">Chat / HUD</button>
+    <button onclick="toggleDrawer('rightPanel')">Crew & System</button>
+  </nav>
+
+  <script>
+    let token = localStorage.getItem("rbot_ult_token") || "";
+    let currentSession = "default-crew";
+    let currentChannel = "group";
+
+    function authHeaders() {
+      return { "Content-Type": "application/json", "X-Auth-Token": token };
+    }
+
+    async function doLogin() {
+      const password = document.getElementById("loginPass").value;
+      const res = await fetch("/api/login", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password })
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        document.getElementById("loginErr").textContent = err.detail || "লগইন ব্যর্থ হয়েছে";
+        return;
+      }
+      const data = await res.json();
+      token = data.token;
+      localStorage.setItem("rbot_ult_token", token);
+      document.getElementById("loginOverlay").classList.remove("show");
+      bootstrapApp();
+    }
+
+    async function bootstrapApp() {
+      const res = await fetch("/api/bootstrap", { headers: authHeaders() });
+      if (res.status === 401) {
+        document.getElementById("loginOverlay").classList.add("show");
+        return;
+      }
+      document.getElementById("loginOverlay").classList.remove("show");
+      const data = await res.json();
+      renderSessions(data.sessions);
+      renderAgents(data.agents);
+      renderSkills(data.skills);
+      renderMemories(data.memories);
+      loadMessages(currentSession);
+      pollTelemetry();
+      setInterval(pollTelemetry, 5000);
+    }
+
+    function renderSessions(sessions) {
+      document.getElementById("sessionList").innerHTML = sessions.map(s => `
+        <div class="nav-card ${s.id === currentSession ? 'active' : ''}" onclick="openSession('${s.id}', '${escapeHtml(s.title)}', '${s.channel}')">
+          <div class="badge" style="background:#f59e0b;">#</div>
+          <div style="overflow:hidden;">
+            <div style="font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(s.title)}</div>
+            <div style="font-size:10.5px; color:var(--muted);">${s.channel === 'group' ? 'Multi-Agent Crew' : s.channel}</div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderAgents(agents) {
+      document.getElementById("directAgentList").innerHTML = agents.map(a => `
+        <div class="nav-card ${currentSession === 'dm-' + a.id ? 'active' : ''}" onclick="openSession('dm-${a.id}', '${escapeHtml(a.name)}', '${a.id}')">
+          <div class="badge" style="background:${a.color};">${a.name[0]}</div>
+          <div style="overflow:hidden;">
+            <div style="font-weight:600;">${escapeHtml(a.name)}</div>
+            <div style="font-size:10.5px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(a.role)}</div>
+          </div>
+        </div>
+      `).join("");
+
+      document.getElementById("crewRoster").innerHTML = agents.map(a => `
+        <div class="crew-row">
+          <div><strong>${escapeHtml(a.name)}</strong> <span style="color:var(--muted); font-size:11px;">${a.handle}</span></div>
+          <span class="pill-ok">READY</span>
+        </div>
+      `).join("");
+
+      document.getElementById("mentionBar").innerHTML = agents.map(a =>
+        `<span class="mention-pill" onclick="insertMention('${a.handle}')">${a.handle}</span>`
+      ).join("");
+    }
+
+    function renderSkills(skills) {
+      document.getElementById("skillSelect").innerHTML =
+        `<option value="">Skill: Default (${skills.length} Loaded)</option>` +
+        skills.map(s => `<option value="${s.slug}">${escapeHtml(s.title)}</option>`).join("");
+    }
+
+    function renderMemories(list) {
+      const box = document.getElementById("memoryBox");
+      box.innerHTML = list.length ? list.map(m => `
+        <div class="mem-row">
+          <span>${escapeHtml(m.note)}</span>
+          <span style="color:var(--red); cursor:pointer;" onclick="deleteMemoryNote(${m.id})">×</span>
+        </div>
+      `).join("") : '<div style="font-size:11.5px; color:var(--muted);">কোনো মেমোরি নোট নেই</div>';
+    }
+
+    function insertMention(handle) {
+      const inp = document.getElementById("msgInput");
+      inp.value = (inp.value ? inp.value + " " : "") + handle + " ";
+      inp.focus();
+    }
+
+    async function openSession(sid, title, channel) {
+      currentSession = sid;
+      currentChannel = channel;
+      document.getElementById("stageTitle").textContent = title;
+      document.getElementById("stageSub").textContent = channel === "group" ? "Group @mention Mode" : `Direct Agent (@${channel})`;
+      toggleDrawer("none");
+      await loadMessages(sid);
+      const boot = await (await fetch("/api/bootstrap", { headers: authHeaders() })).json();
+      renderSessions(boot.sessions);
+      renderAgents(boot.agents);
+    }
+
+    async function createNewSession() {
+      const title = prompt("নতুন সেশনের নাম লিখুন:", "New Project");
+      if (!title) return;
+      const res = await fetch("/api/sessions", {
+        method: "POST", headers: authHeaders(),
+        body: JSON.stringify({ title, channel: "group" })
+      });
+      const sess = await res.json();
+      openSession(sess.id, sess.title, sess.channel);
+    }
+
+    async function loadMessages(sid) {
+      const res = await fetch(`/api/messages/${sid}`, { headers: authHeaders() });
+      const data = await res.json();
+      const box = document.getElementById("messagesBox");
+      box.innerHTML = "";
+      data.messages.forEach(appendMsg);
+    }
+
+    function appendMsg(m) {
+      const box = document.getElementById("messagesBox");
+      const div = document.createElement("div");
+      div.className = `msg ${m.role}`;
+      div.innerHTML = `<div class="msg-meta"><span>${escapeHtml(m.sender)}</span><span>${escapeHtml(m.provider || m.created_at)}</span></div><div>${escapeHtml(m.content)}</div>`;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    }
+
+    async function sendMessage(e) {
+      e.preventDefault();
+      const inp = document.getElementById("msgInput");
+      const text = inp.value.trim();
+      if (!text) return;
+      inp.value = "";
+      appendMsg({ role: "user", sender: "You", content: text, created_at: "Sending..." });
+      const skill = document.getElementById("skillSelect").value;
+      const res = await fetch("/api/chat", {
+        method: "POST", headers: authHeaders(),
+        body: JSON.stringify({ session_id: currentSession, channel: currentChannel, message: text, skill })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        data.replies.forEach(r => {
+          appendMsg(r);
+          document.getElementById("hudOutput").textContent = `${r.sender}: ${r.content.slice(0, 150)}`;
+        });
+      }
+    }
+
+    async function runPipeline() {
+      const goal = document.getElementById("wfGoal").value.trim();
+      if (!goal) return;
+      document.getElementById("wfGoal").value = "";
+      switchView("chat");
+      appendMsg({ role: "user", sender: "You (Workflow)", content: "🚀 Pipeline Goal: " + goal, created_at: "Running 3 stages..." });
+      const skill = document.getElementById("skillSelect").value;
+      const res = await fetch("/api/workflow/run", {
+        method: "POST", headers: authHeaders(),
+        body: JSON.stringify({ session_id: currentSession, goal, skill })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        data.replies.forEach(appendMsg);
+      }
+    }
+
+    async function scoreYtTitle() {
+      const title = document.getElementById("ytTitleInput").value.trim();
+      if (!title) return;
+      const res = await fetch("/api/tools/run", {
+        method: "POST", headers: authHeaders(),
+        body: JSON.stringify({ tool: "yt_hook_score", arg1: title })
+      });
+      const data = await res.json();
+      if (data.ok) {
+        const r = data.result;
+        document.getElementById("ytScoreResult").innerHTML =
+          `<strong>Score: ${r.score}/100</strong> (${r.char_length} chars)<br/>${r.feedback.join(" • ")}`;
+      }
+    }
+
+    async function clearSession() {
+      await fetch(`/api/messages/${currentSession}`, { method: "DELETE", headers: authHeaders() });
+      document.getElementById("messagesBox").innerHTML = "";
+    }
+
+    async function pollTelemetry() {
+      const res = await fetch("/api/system/status", { headers: authHeaders() });
+      if (!res.ok) return;
+      const d = await res.json();
+      document.getElementById("cpuVal").textContent = d.cpu_percent + "%";
+      document.getElementById("cpuBar").style.width = d.cpu_percent + "%";
+      document.getElementById("ramVal").textContent = `${d.ram_percent}% (${d.ram_used_mb}MB)`;
+      document.getElementById("ramBar").style.width = d.ram_percent + "%";
+      document.getElementById("uptimeVal").textContent = d.uptime;
+    }
+
+    async function testProviders() {
+      const box = document.getElementById("providerBox");
+      box.textContent = "পরীক্ষা চলছে...";
+      const res = await fetch("/api/providers/test", { headers: authHeaders() });
+      const data = await res.json();
+      box.innerHTML = data.providers.map(p => `
+        <div style="padding:4px 0; border-bottom:1px solid var(--border);">
+          <strong>${escapeHtml(p.name)}</strong><br/>
+          <span style="color:${p.status === 'ONLINE' ? 'var(--green)' : 'var(--amber)'};">${p.status}</span> (${p.latency_ms}ms) — ${escapeHtml(p.detail)}
+        </div>
+      `).join("");
+    }
+
+    async function addMemoryNote() {
+      const inp = document.getElementById("memInput");
+      if (!inp.value.trim()) return;
+      await fetch("/api/memories", {
+        method: "POST", headers: authHeaders(),
+        body: JSON.stringify({ note: inp.value.trim() })
+      });
+      inp.value = "";
+      const boot = await (await fetch("/api/bootstrap", { headers: authHeaders() })).json();
+      renderMemories(boot.memories);
+    }
+
+    async function deleteMemoryNote(id) {
+      await fetch(`/api/memories/${id}`, { method: "DELETE", headers: authHeaders() });
+      const boot = await (await fetch("/api/bootstrap", { headers: authHeaders() })).json();
+      renderMemories(boot.memories);
+    }
+
+    function openBotModal() { document.getElementById("botModal").classList.add("show"); }
+    function closeBotModal() { document.getElementById("botModal").classList.remove("show"); }
+
+    async function createCustomBot() {
+      const name = document.getElementById("botName").value.trim();
+      const role = document.getElementById("botRole").value.trim();
+      const system_prompt = document.getElementById("botPrompt").value.trim();
+      if (!name || !role || !system_prompt) return;
+      await fetch("/api/bots", {
+        method: "POST", headers: authHeaders(),
+        body: JSON.stringify({ name, role, system_prompt })
+      });
+      closeBotModal();
+      bootstrapApp();
+    }
+
+    function switchView(mode) {
+      document.getElementById("tabChat").classList.toggle("active", mode === "chat");
+      document.getElementById("tabHud").classList.toggle("active", mode === "hud");
+      document.getElementById("chatView").classList.toggle("visible", mode === "chat");
+      document.getElementById("hudView").classList.toggle("visible", mode === "hud");
+    }
+
+    function toggleDrawer(id) {
+      ["leftPanel", "rightPanel"].forEach(pid => {
+        const el = document.getElementById(pid);
+        if (pid === id) el.classList.toggle("mobile-open");
+        else el.classList.remove("mobile-open");
+      });
+    }
+
+    function startVoiceCommand() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        document.getElementById("hudOutput").textContent = "এই ব্রাউজারে ভয়েস ইনপুট সমর্থিত নয়, নিচে টাইপ করুন।";
+        return;
+      }
+      const rec = new SpeechRec();
+      rec.lang = "bn-BD";
+      document.getElementById("hudOutput").textContent = "শুনছি... কথা বলুন";
+      rec.onresult = (ev) => {
+        const transcript = ev.results[0][0].transcript;
+        document.getElementById("msgInput").value = transcript;
+        document.getElementById("hudOutput").textContent = "কমান্ড: " + transcript;
+        sendMessage(new Event("submit"));
+      };
+      rec.start();
+    }
+
+    bootstrapApp();
+  </script>
+</body>
+</html>

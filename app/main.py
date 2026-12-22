@@ -2,6 +2,7 @@
 import json
 import os
 import time
+import ipaddress
 from typing import Optional
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
@@ -12,6 +13,7 @@ from pydantic import BaseModel, Field
 
 from . import browser, catalog, discord_bot, mcp, telegram, workflow, workspace
 from . import skills as skills_mod
+from .storage import Storage, StorageError
 from .agent import Agent
 from .config import Settings
 from .db import Database
@@ -34,6 +36,7 @@ router = Router(providers, timeout=settings.llm_timeout)
 tools = build_tools(ToolContext(db=db, settings=settings))
 tools.update(mcp.load_tools(settings.mcp_servers))
 ws = workspace.Workspace(settings.data_dir / "workspace")
+storage = Storage(settings.storage_dir)
 tools.update(workspace.build_tools(ws))
 if settings.allow_browser:
     tools.update(browser.build_tools())
@@ -56,7 +59,21 @@ app.mount("/static", StaticFiles(directory=str(settings.static_dir)), name="stat
 
 
 # --- auth ----------------------------------------------------------------
-def require_auth(authorization: str = Header(default="")):
+def require_auth(request: Request, authorization: str = Header(default="")):
+    # Password-free mode is strictly loopback-only, even if the server was accidentally
+    # bound to 0.0.0.0. This prevents other LAN clients from using the local instance.
+    if settings.auth_mode == "local":
+        try:
+            peer = ipaddress.ip_address(request.client.host if request.client else "")
+            host = (request.url.hostname or "").lower()
+            host_is_loopback = host == "localhost"
+            if not host_is_loopback:
+                host_is_loopback = ipaddress.ip_address(host.strip("[]")).is_loopback
+            if not peer.is_loopback or not host_is_loopback:
+                raise ValueError("not loopback")
+        except ValueError:
+            raise HTTPException(status_code=403, detail="local mode only accepts localhost connections; use AUTH_MODE=required for network access")
+        return "local"
     if not authorization.lower().startswith("bearer "):
         raise HTTPException(status_code=401, detail="login required")
     user = verify_token(settings.secret_key, authorization[7:].strip())
@@ -107,6 +124,13 @@ def health():
     return {"ok": True}
 
 
+@app.get("/api/config")
+def public_config():
+    # Deliberately expose no secrets or provider credentials.
+    return {"app_name": "R-Bot Ultra", "auth_mode": settings.auth_mode,
+            "local_no_login": settings.auth_mode == "local"}
+
+
 @app.get("/")
 def index():
     return FileResponse(str(settings.static_dir / "index.html"))
@@ -114,6 +138,8 @@ def index():
 
 @app.post("/api/login")
 def login(body: LoginBody, request: Request):
+    if settings.auth_mode == "local":
+        raise HTTPException(status_code=404, detail="Login is disabled in local mode")
     ip = request.client.host if request.client else "unknown"
     # X-Forwarded-For is client-controlled, so the limit is global (single-admin app), not per IP
     if not login_limiter.allow("login"):
@@ -249,7 +275,8 @@ STARTED = time.time()
 def _mem_percent():
     """Memory use of this server (Linux /proc); None where unavailable."""
     try:
-        info = {l.split(":")[0]: int(l.split()[1]) for l in open("/proc/meminfo") if ":" in l}
+        with open("/proc/meminfo", encoding="utf-8") as meminfo:
+            info = {l.split(":")[0]: int(l.split()[1]) for l in meminfo if ":" in l}
         return round(100 * (1 - info["MemAvailable"] / info["MemTotal"]))
     except (OSError, KeyError, ValueError, IndexError):
         return None
@@ -379,6 +406,58 @@ def workspace_file(path: str, _: str = Depends(require_auth)):
     try:
         return {"path": path, "content": ws.read(path)}
     except ToolError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+# --- storage ------------------------------------------------------------------
+class StorageWriteBody(BaseModel):
+    path: str = Field(min_length=1, max_length=500)
+    content: str = Field(max_length=50_000_000)
+
+
+class StorageCompressBody(BaseModel):
+    path: str = Field(min_length=1, max_length=500)
+    algorithm: str = Field(default="gzip", pattern="^(gzip|snappy)$")
+
+
+@app.get("/api/storage")
+def storage_list(path: str = ".", _: str = Depends(require_auth)):
+    try:
+        return {"path": path, "items": storage.list(path)}
+    except StorageError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@app.get("/api/storage/file")
+def storage_read(path: str, _: str = Depends(require_auth)):
+    try:
+        return {"path": path, "content": storage.read_text(path)}
+    except StorageError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@app.put("/api/storage/file")
+def storage_write(body: StorageWriteBody, _: str = Depends(require_auth)):
+    try:
+        return {"ok": True, "path": storage.write_text(body.path, body.content)}
+    except StorageError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@app.delete("/api/storage/file")
+def storage_delete(path: str, _: str = Depends(require_auth)):
+    try:
+        storage.delete(path)
+        return {"ok": True}
+    except StorageError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@app.post("/api/storage/compress")
+def storage_compress(body: StorageCompressBody, _: str = Depends(require_auth)):
+    try:
+        return {"ok": True, "path": storage.compress(body.path, body.algorithm)}
+    except StorageError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
 

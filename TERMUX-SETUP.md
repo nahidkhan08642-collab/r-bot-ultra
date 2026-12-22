@@ -25,11 +25,8 @@ pip install -r requirements.txt
 ```
 (All pure-Python — Termux shouldn't need any extra compiler. `discord.py` may install slowly; that's normal.)
 
-## 5. Create `.env`
-```
-cp .env.example .env
-```
-Then open `.env` and set at least `SECRET_KEY` and `ADMIN_PASSWORD` (any long random string). Nothing new to figure out — use the same values you gave Render.
+## 5. Create `.env` (optional)
+The first run creates a private local configuration automatically. No admin password or API key is required. If you want to configure models, copy `.env.example` to `.env` and add optional provider settings.
 
 ## 6. Run it
 ```
@@ -37,6 +34,8 @@ chmod +x run-termux.sh
 ./run-termux.sh
 ```
 In the browser (on the phone itself): `http://127.0.0.1:7860`
+
+**Security:** Local mode only accepts connections from this device. To access it from another device on your Wi-Fi, set `AUTH_MODE=required`, `SECRET_KEY` and a strong `ADMIN_PASSWORD` in `.env`, then restart. Do not expose password-free local mode to a network.
 
 ## Stopping it from getting killed on the phone
 - Android can kill Termux when the screen turns off. The script already calls `termux-wake-lock`, but also set Termux to "No restrictions"/battery-optimization-exempt in your battery settings.
