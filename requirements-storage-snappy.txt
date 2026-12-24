@@ -1,1 +1,2 @@
-# Optional Google Snappy compression support (local storage only)\npython-snappy>=0.7,<1.0\n
+# Optional Google Snappy compression support (local storage only)
+python-snappy>=0.7,<1.0

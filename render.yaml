@@ -16,7 +16,7 @@ services:
         value: admin
       - key: ALLOW_CODE_EXEC
         value: "0"
-      # Add at least ONE free provider key (paste values in the Render dashboard):
+      # Optional provider credentials; built-in keyless routes need no key:
       - key: GROQ_API_KEY
         sync: false
       - key: GEMINI_API_KEY

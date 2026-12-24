@@ -25,7 +25,7 @@ A private AI assistant: a FastAPI server, a router over free model providers, a 
 | `app/security.py` | Login, signed tokens, rate limiting |
 | `app/static/index.html` | Chat, Models, Skills/Memory, Approvals tabs |
 
-The provider and model list comes from `app/data/providers.toml`, a vetted catalog from [freellmpool](https://github.com/0xzr/freellmpool) (MIT, license at `app/data/freellmpool-LICENSE`). Needs Python 3.11+.
+The provider and model list comes from `app/data/providers.toml`, a vetted catalog from [freellmpool](https://github.com/0xzr/freellmpool) (MIT, license at `app/data/freellmpool-LICENSE`). Needs Python 3.11+. The built-in Ollama route is keyless (`OLLAMA_BASE_URL`, `OLLAMA_MODELS`); public keyless routes are optional and subject to provider limits.
 
 ## New features
 

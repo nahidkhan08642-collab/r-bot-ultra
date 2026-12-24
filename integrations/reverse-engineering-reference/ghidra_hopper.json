@@ -1,0 +1,6 @@
+{
+  "mcpHost": "127.0.0.1",
+  "mcpPort": 8765,
+  "disassemblers": ["ghidra", "ida", "hopper"],
+  "exportCallgraphJson": true
+}

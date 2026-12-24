@@ -45,6 +45,8 @@ In the browser (on the phone itself): `http://127.0.0.1:7860`
 Find the phone's local IP: `ip addr` (usually `192.168.x.x`). Open `http://192.168.x.x:7860` from a laptop, as long as both are on the same WiFi.
 
 ## Access from outside (off WiFi, over the internet)
+**Before you do this: set `AUTH_MODE=required`, `SECRET_KEY` and a strong `ADMIN_PASSWORD` in `.env` and restart.** A Cloudflare Tunnel gives anyone with the link a route to your server — never point one at a password-free local-mode instance.
+
 Free option: Cloudflare Tunnel (`pkg install cloudflared`; running `cloudflared tunnel --url http://127.0.0.1:7860` with no sign-up gives you a public link, free, no card). This is the same kind of approach as how the Hermes agent gets external access from Termux.
 
 ## Limitations (honestly)
