@@ -794,7 +794,7 @@ class WorkflowTests(unittest.TestCase):
         t0 = _t.time()
         out = workflow.run(g, "", Slow(), self.tools)
         self.assertEqual(out["result"], "ABC")  # results stay in graph order
-        self.assertLess(_t.time() - t0, 60.0)  # relaxed for Termux mobile environment
+        self.assertLess(_t.time() - t0, 0.8)  # three 0.3s calls would take 0.9s one after another
 
     def test_validation_errors(self):
         from app import workflow
